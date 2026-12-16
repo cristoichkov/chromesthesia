@@ -1,0 +1,9 @@
+parameter,value,description
+grid_sizes,4;8;16,Spatial grid resolutions
+connectivity,4,Four-neighbor connectivity
+contrast_space,lab,Color space for local contrast
+contrast_distance,cie76,Local contrast distance
+representation_distance,cie2000,Representation error distance
+region_quantile,0.95,Upper regional error quantile
+coverage_threshold_1,5,First coverage threshold
+coverage_threshold_2,10,Second coverage threshold

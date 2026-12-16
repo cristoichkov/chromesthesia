@@ -1,0 +1,427 @@
+---
+title: "Chromesthesia"
+subtitle: "05 — Spatial and Local Contrast Evaluation"
+author: "Cristian Cervantes"
+date: today
+---
+
+# Introduction
+
+This notebook evaluates the spatial representation
+of experimental color palettes at multiple scales.
+
+Two complementary dimensions are considered:
+
+- E05: Multiscale spatial representation.
+- E06: Local contrast-weighted representation.
+
+# Load data
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(readr)
+library(ggplot2)
+library(knitr)
+library(scales)
+
+metadata_dir <- "../data-raw/metadata"
+experiment_dir <- "../data-raw/experiments"
+
+spatial_dir <- file.path(
+  experiment_dir,
+  "spatial_evaluation"
+)
+
+albums <- read_csv(
+  file.path(metadata_dir, "albums.csv"),
+  show_col_types = FALSE
+)
+
+artwork <- read_csv(
+  file.path(metadata_dir, "artwork.csv"),
+  show_col_types = FALSE
+)
+
+metadata <- artwork |>
+  left_join(albums, by = "album_id") |>
+  select(artwork_id, album, artist, file_path)
+
+spatial <- read_csv(
+  file.path(spatial_dir, "spatial_metrics.csv"),
+  show_col_types = FALSE
+) |>
+  left_join(metadata, by = "artwork_id")
+
+contrast <- read_csv(
+  file.path(spatial_dir, "contrast_metrics.csv"),
+  show_col_types = FALSE
+) |>
+  left_join(metadata, by = "artwork_id")
+
+regions <- read_csv(
+  file.path(spatial_dir, "region_metrics.csv"),
+  show_col_types = FALSE
+) |>
+  left_join(metadata, by = "artwork_id")
+
+spatial_summary <- read_csv(
+  file.path(spatial_dir, "spatial_summary.csv"),
+  show_col_types = FALSE
+)
+
+contrast_summary <- read_csv(
+  file.path(spatial_dir, "contrast_summary.csv"),
+  show_col_types = FALSE
+)
+
+validation <- read_csv(
+  file.path(spatial_dir, "spatial_validation.csv"),
+  show_col_types = FALSE
+)
+
+config <- read_csv(
+  "config/spatial_evaluation.csv",
+  show_col_types = FALSE
+)
+
+stopifnot(
+  nrow(spatial) == 162L,
+  nrow(contrast) == 54L,
+  nrow(regions) == 18144L,
+  nrow(validation) == 162L,
+  all(validation$absolute_difference < 1e-8)
+)
+
+theme_set(theme_minimal(base_size = 12))
+
+method_colors <- c(
+  M01 = "#718BA8",
+  M02 = "#568E80"
+)
+```
+
+# Experimental configuration
+
+```{r}
+kable(config)
+```
+
+# Cross-validation of global error
+
+```{r}
+validation |>
+  summarise(
+    n_evaluations = n(),
+    max_discrepancy = max(absolute_difference),
+    mean_discrepancy = mean(absolute_difference)
+  ) |>
+  kable(digits = 16)
+```
+
+# Multiscale spatial representation
+
+```{r}
+kable(spatial_summary, digits = 3)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6
+
+ggplot(
+  spatial_summary,
+  aes(
+    grid_size,
+    mean_regional_max,
+    color = method
+  )
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  facet_wrap(~ k) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(
+    breaks = c(4, 8, 16)
+  ) +
+  labs(
+    x = "Spatial grid size",
+    y = "Mean maximum regional CIEDE2000",
+    color = "Method"
+  )
+```
+
+# Upper regional error quantiles
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6
+
+ggplot(
+  spatial,
+  aes(
+    factor(k),
+    regional_p95_error,
+    fill = method
+  )
+) +
+  geom_boxplot() +
+  facet_wrap(~ grid_size) +
+  scale_fill_manual(values = method_colors) +
+  labs(
+    x = "Palette size",
+    y = "Regional error 95th percentile",
+    fill = "Method"
+  )
+```
+
+# Local contrast representation
+
+```{r}
+kable(contrast_summary, digits = 4)
+```
+
+```{r}
+ggplot(
+  contrast_summary,
+  aes(k, mean_contrast_error, color = method)
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(5, 8, 12)) +
+  labs(
+    x = "Palette size",
+    y = "Contrast-weighted CIEDE2000",
+    color = "Method"
+  )
+```
+
+# Contrast-weighted perceptual coverage
+
+```{r}
+contrast_summary |>
+  pivot_longer(
+    starts_with("mean_contrast_coverage"),
+    names_to = "threshold",
+    values_to = "coverage"
+  ) |>
+  ggplot(
+    aes(k, coverage, color = method)
+  ) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  facet_wrap(~ threshold) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(5, 8, 12)) +
+  scale_y_continuous(
+    limits = c(0, 1),
+    labels = label_percent()
+  ) +
+  labs(
+    x = "Palette size",
+    y = "Contrast-weighted coverage"
+  )
+```
+
+# Paired contrast comparison
+
+```{r}
+comparison <- contrast |>
+  select(
+    artwork_id, album, k,
+    method, contrast_mean_delta_e
+  ) |>
+  pivot_wider(
+    names_from = method,
+    values_from = contrast_mean_delta_e
+  ) |>
+  mutate(
+    difference = M01 - M02,
+    improvement = if_else(
+      M01 > 0,
+      100 * difference / M01,
+      NA_real_
+    )
+  )
+
+kable(comparison, digits = 3)
+```
+
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+
+ggplot(
+  comparison,
+  aes(factor(k), album, fill = improvement)
+) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = sprintf("%.1f%%", improvement)),
+    size = 3
+  ) +
+  scale_fill_gradient2(
+    low = "#B85C45",
+    mid = "white",
+    high = "#568E80",
+    midpoint = 0
+  ) +
+  labs(
+    x = "Palette size",
+    y = NULL,
+    fill = "Error reduction (%)"
+  )
+```
+
+# Spatial error atlas
+
+Each artwork is displayed alongside regional error
+maps for RGB and CIELAB k-means.
+
+All maps use a common CIEDE2000 color scale.
+
+```{r}
+#| echo: false
+#| results: asis
+#| fig-width: 9
+#| fig-height: 6
+
+error_limits <- c(
+  0,
+  max(regions$mean_error)
+)
+
+for (id in unique(regions$artwork_id)) {
+
+  item <- metadata |>
+    filter(artwork_id == id)
+
+  cat(
+    "\n\n## ", item$album,
+    " — ", item$artist,
+    "\n\n",
+    sep = ""
+  )
+
+  path <- file.path("..", item$file_path)
+
+  if (file.exists(path)) {
+
+    cat(
+      '<img src="',
+      knitr::image_uri(path),
+      '" style="width:230px;',
+      'border-radius:6px;">',
+      "\n\n",
+      sep = ""
+    )
+  }
+
+  p <- regions |>
+    filter(
+      artwork_id == id,
+      grid_size == 16
+    ) |>
+    ggplot(
+      aes(
+        region_x,
+        region_y,
+        fill = mean_error
+      )
+    ) +
+    geom_tile() +
+    scale_y_reverse() +
+    scale_fill_viridis_c(
+      option = "magma",
+      limits = error_limits
+    ) +
+    coord_equal() +
+    facet_grid(method ~ k) +
+    theme_void() +
+    theme(
+      legend.position = "bottom",
+      strip.text = element_text(size = 11)
+    ) +
+    labs(fill = "Mean CIEDE2000")
+
+  print(p)
+
+  cat("\n\n")
+}
+```
+
+# Regional differences between methods
+
+Positive values indicate lower regional errors
+for CIELAB k-means.
+
+```{r}
+regional_comparison <- regions |>
+  select(
+    artwork_id, album, k,
+    grid_size, region_x, region_y,
+    method, mean_error
+  ) |>
+  pivot_wider(
+    names_from = method,
+    values_from = mean_error
+  ) |>
+  mutate(
+    difference = M01 - M02
+  )
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+
+limit <- max(
+  abs(regional_comparison$difference)
+)
+
+regional_comparison |>
+  filter(
+    grid_size == 16,
+    k == 8
+  ) |>
+  ggplot(
+    aes(
+      region_x,
+      region_y,
+      fill = difference
+    )
+  ) +
+  geom_tile() +
+  coord_equal() +
+  scale_y_reverse() +
+  facet_wrap(~ album, ncol = 3) +
+  scale_fill_gradient2(
+    low = "#B85C45",
+    mid = "white",
+    high = "#568E80",
+    midpoint = 0,
+    limits = c(-limit, limit)
+  ) +
+  theme_void() +
+  theme(legend.position = "bottom") +
+  labs(fill = "RGB error - CIELAB error")
+```
+
+# Methodological considerations
+
+- Spatial errors depend on grid resolution and alignment.
+- Regional maps are computed from preprocessed images.
+- Mean regional errors may conceal within-region variation.
+- Local contrast uses four-neighbor CIELAB distances.
+- Local contrast does not directly measure visual saliency.
+- A common color scale facilitates comparisons.
+- The pilot dataset is exploratory.
+- Repeated palette sizes and resolutions are not
+  independent observations.
+
+# Reproducibility
+
+```{r}
+sessionInfo()
+```
