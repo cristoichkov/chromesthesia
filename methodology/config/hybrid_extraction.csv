@@ -1,0 +1,13 @@
+parameter,value,description
+palette_sizes,5;8;12,Final palette sizes
+seed,42,Training sample seed
+grid_size,4,Spatial sampling resolution
+sample_size,50000,Maximum training pixels
+candidate_method,M03,Source of candidate colors
+lab_bin_width,10,CIELAB group bin width
+min_group_fraction,0.0001,Minimum eligible group abundance
+minority_threshold,0.01,Maximum minority group abundance
+saliency_method,FT_LAB,Chromatic saliency model
+selection_distance,cie2000,Perceptual distance
+redundancy_tau,5,Exploratory redundancy distance scale
+redundancy_lambda,0;1;2;5;10,Exploratory penalty strengths

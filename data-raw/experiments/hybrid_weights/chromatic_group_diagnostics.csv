@@ -1,0 +1,10 @@
+artwork_id,n_full_groups,n_eligible_groups,n_sampled_eligible_groups,n_minority_groups,n_sampled_minority_groups,eligible_group_recall,minority_group_recall
+beatles_abbey_road_01,292,162,162,142,142,1,1
+bjork_volta_01,925,341,341,338,338,1,1
+joy_division_unknown_pleasures_01,24,22,22,15,15,1,1
+king_crimson_in_the_court_01,289,176,176,141,141,1,1
+mastodon_crack_the_skye_01,462,305,305,288,288,1,1
+mf_doom_mm_food_01,450,255,255,233,233,1,1
+nirvana_nevermind_01,183,99,99,84,84,1,1
+pink_floyd_animals_01,230,144,144,121,121,1,1
+pink_floyd_dark_side_of_the_moon_01,193,72,72,68,68,1,1

@@ -1,0 +1,4 @@
+criterion_a,criterion_b,mean_cosine,max_tv,n_identical
+regional,corrected_global,0.9999993464750662,0.0014851485148515942,8
+uniform,corrected_global,0.9999993464750662,0.001485148514851552,8
+uniform,regional,1,8.470329472543003e-17,9
