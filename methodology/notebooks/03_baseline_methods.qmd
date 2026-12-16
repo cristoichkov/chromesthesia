@@ -1,0 +1,349 @@
+---
+title: "Chromesthesia"
+subtitle: "03 — Baseline Palette Extraction and Evaluation"
+author: "Cristian Cervantes"
+date: today
+---
+
+# Introduction
+
+This notebook compares two baseline color palette
+extraction methods using the Chromesthesia pilot dataset.
+
+- M01: RGB k-means.
+- M02: CIELAB k-means.
+
+Each method is evaluated with 5, 8 and 12 colors
+using CIEDE2000 perceptual distances.
+
+# Load experimental data
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(readr)
+library(purrr)
+library(ggplot2)
+library(knitr)
+library(scales)
+
+metadata_dir <- "../data-raw/metadata"
+experiment_dir <- "../data-raw/experiments"
+
+albums <- read_csv(
+  file.path(metadata_dir, "albums.csv"),
+  show_col_types = FALSE
+)
+
+artwork <- read_csv(
+  file.path(metadata_dir, "artwork.csv"),
+  show_col_types = FALSE
+)
+
+colors <- read_csv(
+  file.path(experiment_dir,
+            "baseline/baseline_colors.csv"),
+  show_col_types = FALSE
+)
+
+metrics <- read_csv(
+  file.path(experiment_dir,
+            "evaluation/baseline_metrics.csv"),
+  show_col_types = FALSE
+)
+
+results <- read_csv(
+  file.path(experiment_dir,
+            "evaluation/baseline_summary.csv"),
+  show_col_types = FALSE
+)
+
+metadata <- artwork |>
+  left_join(albums, by = "album_id")
+
+colors <- colors |>
+  left_join(
+    metadata |> select(artwork_id, album, artist),
+    by = "artwork_id"
+  )
+
+metrics <- metrics |>
+  left_join(
+    metadata |> select(artwork_id, album, artist),
+    by = "artwork_id"
+  )
+
+stopifnot(
+  nrow(colors) == 450L,
+  nrow(metrics) == 54L,
+  !anyDuplicated(metrics$experiment_id)
+)
+
+theme_set(theme_minimal(base_size = 12))
+
+method_colors <- c(
+  M01 = "#718BA8",
+  M02 = "#568E80"
+)
+```
+
+# Experimental summary
+
+```{r}
+kable(results, digits = 4)
+```
+
+# Perceptual representation
+
+```{r}
+ggplot(
+  results,
+  aes(k, mean_error, color = method)
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(5, 8, 12)) +
+  labs(
+    x = "Palette size",
+    y = "Mean CIEDE2000 error",
+    color = "Method"
+  )
+```
+
+# Perceptual coverage
+
+```{r}
+results |>
+  select(
+    method, k,
+    mean_coverage_de5,
+    mean_coverage_de10
+  ) |>
+  pivot_longer(
+    starts_with("mean_coverage"),
+    names_to = "threshold",
+    values_to = "coverage"
+  ) |>
+  ggplot(
+    aes(k, coverage, color = method)
+  ) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  facet_wrap(~ threshold) +
+  scale_color_manual(values = method_colors) +
+  scale_y_continuous(
+    labels = label_percent(),
+    limits = c(0, 1)
+  ) +
+  scale_x_continuous(breaks = c(5, 8, 12)) +
+  labs(
+    x = "Palette size",
+    y = "Perceptual coverage"
+  )
+```
+
+# Artwork-specific performance
+
+```{r}
+#| fig-height: 9
+#| fig-width: 10
+
+ggplot(
+  metrics,
+  aes(k, mean_delta_e, color = method)
+) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 2.5) +
+  facet_wrap(
+    ~ album,
+    ncol = 3,
+    scales = "free_y"
+  ) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(5, 8, 12)) +
+  labs(
+    x = "Palette size",
+    y = "Mean CIEDE2000 error"
+  )
+```
+
+# Paired method comparison
+
+```{r}
+comparison <- metrics |>
+  select(album, k, method, mean_delta_e) |>
+  pivot_wider(
+    names_from = method,
+    values_from = mean_delta_e
+  ) |>
+  mutate(
+    difference = M01 - M02,
+    improvement = 100 * difference / M01
+  )
+
+kable(comparison, digits = 3)
+```
+
+```{r}
+#| fig-height: 6
+#| fig-width: 9
+
+ggplot(
+  comparison,
+  aes(factor(k), album, fill = improvement)
+) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = sprintf("%.1f%%", improvement)),
+    size = 3.5
+  ) +
+  scale_fill_gradient2(
+    low = "#B85C45",
+    mid = "white",
+    high = "#568E80",
+    midpoint = 0
+  ) +
+  labs(
+    x = "Palette size",
+    y = NULL,
+    fill = "Error reduction (%)"
+  )
+```
+
+# Perceptual diversity
+
+```{r}
+#| fig-height: 6
+
+ggplot(
+  metrics,
+  aes(
+    factor(k),
+    min_pairwise_delta_e,
+    fill = method
+  )
+) +
+  geom_boxplot() +
+  scale_fill_manual(values = method_colors) +
+  labs(
+    x = "Palette size",
+    y = "Minimum pairwise CIEDE2000",
+    fill = "Method"
+  )
+```
+
+# Representation-diversity trade-off
+
+```{r}
+ggplot(
+  metrics,
+  aes(
+    mean_delta_e,
+    min_pairwise_delta_e,
+    color = method
+  )
+) +
+  geom_point(size = 3) +
+  facet_wrap(~ k) +
+  scale_color_manual(values = method_colors) +
+  labs(
+    x = "Mean representation error",
+    y = "Minimum pairwise distance"
+  )
+```
+
+# Palette gallery
+
+The following gallery displays the original artwork
+and six experimental palettes for each album.
+
+```{r}
+#| results: asis
+#| echo: false
+
+for (i in seq_len(nrow(metadata))) {
+
+  item <- metadata[i, ]
+
+  cat(
+    "\n\n## ", item$album,
+    " — ", item$artist, "\n\n",
+    sep = ""
+  )
+
+  path <- file.path("..", item$file_path)
+
+  if (file.exists(path)) {
+
+    image_uri <- knitr::image_uri(path)
+
+    cat(
+      '<img src="', image_uri,
+      '" style="width:230px;border-radius:6px;">',
+      "\n\n",
+      sep = ""
+    )
+  }
+
+  for (size in c(5, 8, 12)) {
+
+    cat("\n\n**Palette size: ", size, "**\n\n",
+        sep = "")
+
+    for (m in c("M01", "M02")) {
+
+      p <- colors |>
+        filter(
+          artwork_id == item$artwork_id,
+          k == size,
+          method == m
+        ) |>
+        arrange(position)
+
+      cat("\n\n**", m, "**\n\n", sep = "")
+
+      cat(
+        '<div style="display:flex;',
+        'width:100%;height:65px;',
+        'border-radius:5px;overflow:hidden;">'
+      )
+
+      for (j in seq_len(nrow(p))) {
+
+        cat(
+          '<div title="', p$hex[j],
+          '" style="flex:1;background:',
+          p$hex[j], ';"></div>',
+          sep = ""
+        )
+      }
+
+      cat("</div>\n\n")
+
+      cat(
+        paste0("`", p$hex, "`", collapse = " "),
+        "\n\n"
+      )
+    }
+  }
+}
+```
+
+# Methodological considerations
+
+- The pilot dataset contains nine artworks.
+- Comparisons are paired by artwork and palette size.
+- Global representation error emphasizes abundant colors.
+- Perceptual diversity does not directly measure
+  artistic fidelity.
+- The evaluation uses the same images used for extraction.
+- Only one random seed has been evaluated.
+- Coverage thresholds are operational parameters.
+- Results should be interpreted descriptively.
+
+# Reproducibility
+
+```{r}
+sessionInfo()
+```
