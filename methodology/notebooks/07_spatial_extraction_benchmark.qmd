@@ -1,0 +1,526 @@
+---
+title: "Chromesthesia"
+subtitle: "07 — Spatially Stratified Candidate Selection"
+author: "Cristian Cervantes"
+date: today
+---
+
+# Introduction
+
+This notebook evaluates M03, Spatially Stratified
+Candidate Selection (SSCS), against conventional
+RGB and CIELAB k-means.
+
+M03 combines regional candidate generation with
+greedy CIEDE2000 representation optimization.
+
+# Load data
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(readr)
+library(ggplot2)
+library(knitr)
+library(scales)
+
+experiment_dir <- "../data-raw/experiments"
+metadata_dir <- "../data-raw/metadata"
+
+unified_dir <- file.path(
+  experiment_dir,
+  "unified_evaluation"
+)
+
+extraction_dir <- file.path(
+  experiment_dir,
+  "spatial_extraction"
+)
+
+read_result <- function(directory, name) {
+
+  read_csv(
+    file.path(directory, paste0(name, ".csv")),
+    show_col_types = FALSE
+  )
+}
+
+albums <- read_result(metadata_dir, "albums")
+artwork <- read_result(metadata_dir, "artwork")
+
+metadata <- artwork |>
+  left_join(albums, by = "album_id") |>
+  select(artwork_id, album, artist, file_path)
+
+metrics <- read_result(
+  unified_dir, "unified_metrics"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+spatial <- read_result(
+  unified_dir, "unified_spatial_metrics"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+benchmark <- read_result(
+  unified_dir, "benchmark_summary"
+)
+
+abundance <- read_result(
+  unified_dir, "standardized_abundance"
+)
+
+regression <- read_result(
+  unified_dir, "regression_validation"
+)
+
+diagnostics <- read_result(
+  extraction_dir, "extraction_diagnostics"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+history <- read_result(
+  extraction_dir, "optimization_history"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+paired <- read_result(
+  unified_dir, "paired_comparison"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+stopifnot(
+  nrow(metrics) == 81L,
+  nrow(spatial) == 243L,
+  nrow(abundance) == 675L,
+  nrow(diagnostics) == 27L,
+  all(regression$passed)
+)
+
+theme_set(theme_minimal(base_size = 12))
+
+method_colors <- c(
+  M01 = "#718BA8",
+  M02 = "#568E80",
+  M03 = "#BE925B"
+)
+```
+
+# Experimental configuration
+
+```{r}
+read_csv(
+  "config/spatial_extraction.csv",
+  show_col_types = FALSE
+) |>
+  kable()
+```
+
+# Regression validation
+
+```{r}
+regression |>
+  summarise(
+    checks = n(),
+    passed = sum(passed),
+    max_difference = max(
+      max_difference,
+      na.rm = TRUE
+    )
+  ) |>
+  kable(digits = 16)
+```
+
+# Regional candidate contribution
+
+```{r}
+diagnostics |>
+  group_by(k) |>
+  summarise(
+    n_artworks = n(),
+    mean_candidates = mean(n_candidates),
+    regional_selected =
+      sum(n_selected_regional_only),
+    regional_fraction =
+      sum(n_selected_regional_only) / sum(k),
+    mean_elapsed = mean(elapsed_seconds),
+    .groups = "drop"
+  ) |>
+  kable(digits = 4)
+```
+
+```{r}
+#| fig-height: 6
+
+diagnostics |>
+  mutate(
+    regional_fraction =
+      n_selected_regional_only / k
+  ) |>
+  ggplot(
+    aes(factor(k), album, fill = regional_fraction)
+  ) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = percent(
+      regional_fraction,
+      accuracy = 1
+    )),
+    size = 3
+  ) +
+  scale_fill_viridis_c(
+    limits = c(0, 1),
+    labels = label_percent()
+  ) +
+  labs(
+    x = "Palette size",
+    y = NULL,
+    fill = "Regional-only fraction"
+  )
+```
+
+# Optimization history
+
+```{r}
+#| fig-width: 11
+#| fig-height: 9
+
+ggplot(
+  history,
+  aes(
+    step,
+    training_objective,
+    color = factor(k),
+    group = experiment_id
+  )
+) +
+  geom_line(linewidth = 0.9) +
+  geom_point(size = 1.5) +
+  facet_wrap(
+    ~ album,
+    scales = "free_y",
+    ncol = 3
+  ) +
+  labs(
+    x = "Selection step",
+    y = "Training objective",
+    color = "Palette size"
+  )
+```
+
+# Computational performance
+
+```{r}
+ggplot(
+  diagnostics,
+  aes(
+    factor(k),
+    elapsed_seconds
+  )
+) +
+  geom_boxplot(fill = "#BE925B", alpha = 0.4) +
+  geom_jitter(
+    width = 0.08,
+    height = 0
+  ) +
+  labs(
+    x = "Palette size",
+    y = "Extraction time (seconds)"
+  )
+```
+
+# Representation benchmark
+
+```{r}
+kable(benchmark, digits = 3)
+```
+
+```{r}
+#| fig-width: 11
+#| fig-height: 7
+
+benchmark |>
+  select(
+    method, k,
+    global_error,
+    balanced_error,
+    minority_error,
+    contrast_error,
+    saliency_error
+  ) |>
+  pivot_longer(
+    ends_with("_error"),
+    names_to = "dimension",
+    values_to = "error"
+  ) |>
+  ggplot(
+    aes(k, error, color = method)
+  ) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  facet_wrap(
+    ~ dimension,
+    scales = "free_y"
+  ) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(5, 8, 12)) +
+  labs(
+    x = "Palette size",
+    y = "Mean CIEDE2000 error"
+  )
+```
+
+# Perceptual diversity
+
+```{r}
+ggplot(
+  metrics,
+  aes(
+    factor(k),
+    min_pairwise_delta_e,
+    fill = method
+  )
+) +
+  geom_boxplot() +
+  scale_fill_manual(values = method_colors) +
+  labs(
+    x = "Palette size",
+    y = "Minimum pairwise CIEDE2000"
+  )
+```
+
+## Potential perceptual redundancy
+
+The following table identifies palettes with
+small minimum pairwise distances.
+
+The threshold is exploratory and does not
+establish a universal perceptual criterion.
+
+```{r}
+metrics |>
+  filter(min_pairwise_delta_e < 2) |>
+  select(
+    album, method, k,
+    min_pairwise_delta_e
+  ) |>
+  arrange(min_pairwise_delta_e) |>
+  kable(digits = 4)
+```
+
+# Spatial evaluation
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6
+
+spatial |>
+  group_by(method, k, grid_size) |>
+  summarise(
+    mean_max = mean(regional_max_error),
+    .groups = "drop"
+  ) |>
+  ggplot(
+    aes(
+      grid_size,
+      mean_max,
+      color = method
+    )
+  ) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  facet_wrap(~ k) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(4, 8, 16)) +
+  labs(
+    x = "Grid resolution",
+    y = "Mean maximum regional error"
+  )
+```
+
+# Paired comparison against M02
+
+```{r}
+paired |>
+  count(method, metric, outcome) |>
+  kable()
+```
+
+```{r}
+#| fig-width: 12
+#| fig-height: 9
+
+paired |>
+  filter(method == "M03") |>
+  ggplot(
+    aes(
+      factor(k),
+      album,
+      fill = improvement_pct
+    )
+  ) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = sprintf(
+      "%.1f%%", improvement_pct
+    )),
+    size = 2.7
+  ) +
+  facet_wrap(~ metric, ncol = 2) +
+  scale_fill_gradient2(
+    low = "#B85C45",
+    mid = "white",
+    high = "#568E80",
+    midpoint = 0
+  ) +
+  labs(
+    x = "Palette size",
+    y = NULL,
+    fill = "Error reduction (%)"
+  )
+```
+
+# Representation trade-offs
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6
+
+ggplot(
+  metrics,
+  aes(
+    mean_delta_e,
+    minority_mean_delta_e,
+    color = method
+  )
+) +
+  geom_point(size = 2.8) +
+  facet_wrap(~ k) +
+  scale_color_manual(values = method_colors) +
+  labs(
+    x = "Global representation error",
+    y = "Minority representation error"
+  )
+```
+
+# Comparative palette gallery
+
+Palettes are displayed using standardized
+CIEDE2000 abundance estimates.
+
+Equal-width swatches are used to facilitate
+visual comparison of the selected colors.
+
+```{r}
+#| echo: false
+#| results: asis
+
+for (id in unique(metrics$artwork_id)) {
+
+  item <- metadata |>
+    filter(artwork_id == id)
+
+  cat(
+    "\n\n## ", item$album,
+    " — ", item$artist, "\n\n",
+    sep = ""
+  )
+
+  path <- file.path("..", item$file_path)
+
+  if (file.exists(path)) {
+
+    cat(
+      '<img src="',
+      knitr::image_uri(path),
+      '" style="width:230px;">',
+      "\n\n",
+      sep = ""
+    )
+  }
+
+  for (size in c(5, 8, 12)) {
+
+    cat(
+      "\n\n### Palette size: ",
+      size, "\n\n",
+      sep = ""
+    )
+
+    for (m in c("M01", "M02", "M03")) {
+
+      palette <- abundance |>
+        filter(
+          artwork_id == id,
+          method == m,
+          k == size
+        ) |>
+        arrange(
+          desc(abundance_de00),
+          position
+        )
+
+      stopifnot(nrow(palette) == size)
+
+      cat("\n\n**", m, "**\n\n", sep = "")
+
+      cat('<div style="display:flex;width:100%;">')
+
+      for (j in seq_len(nrow(palette))) {
+
+        cat(sprintf(
+          paste0(
+            '<div style="flex:1;min-width:0;">',
+            '<div style="height:55px;',
+            'background:%s;"></div>',
+            '<div style="font-size:10px;',
+            'text-align:center;">',
+            '%s<br>%.2f%%',
+            '</div></div>'
+          ),
+          palette$hex[j],
+          palette$hex[j],
+          100 * palette$abundance_de00[j]
+        ))
+      }
+
+      cat("</div>\n\n")
+    }
+  }
+}
+```
+
+# Discussion
+
+The pilot benchmark distinguishes candidate
+generation from final candidate selection.
+
+Regional candidate generation expands the
+available chromatic alternatives but does not
+necessarily improve minority-color representation
+or spatial coverage.
+
+Greedy optimization of mean representation
+error may favor perceptually redundant colors
+in artwork with dominant backgrounds.
+
+The results motivate saliency-based selection
+and explicit control of perceptual redundancy.
+
+# Limitations
+
+- Nine artworks constitute an exploratory dataset.
+- M03 modifies both candidate generation
+  and the optimization criterion.
+- Ablation experiments are necessary.
+- Spatial grid parameters remain provisional.
+- Training and evaluation use the same artwork.
+- Seed sensitivity has not yet been assessed.
+- Artistic fidelity requires independent evaluation.
+- No general superiority claim is established.
+
+# Reproducibility
+
+```{r}
+sessionInfo()
+```
