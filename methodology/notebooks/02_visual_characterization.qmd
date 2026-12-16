@@ -1,0 +1,410 @@
+---
+title: "Chromesthesia"
+subtitle: "02 — Quantitative Artwork Characterization"
+author: "Cristian Cervantes"
+date: today
+---
+
+# Introduction
+
+This notebook explores the chromatic, tonal and spatial
+properties of the nine album artworks included in the
+Chromesthesia pilot dataset.
+
+All analyses use preprocessing version 0.4.0.
+
+# Load data
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(readr)
+library(ggplot2)
+library(knitr)
+
+metadata_dir <- "../data-raw/metadata"
+
+albums <- read_csv(
+  file.path(metadata_dir, "albums.csv"),
+  show_col_types = FALSE
+)
+
+artwork <- read_csv(
+  file.path(metadata_dir, "artwork.csv"),
+  show_col_types = FALSE
+)
+
+features <- read_csv(
+  file.path(metadata_dir, "artwork_features.csv"),
+  show_col_types = FALSE
+)
+
+config <- read_csv(
+  "config/image_features.csv",
+  show_col_types = FALSE
+)
+
+parameters <- setNames(
+  config$value,
+  config$parameter
+)
+
+dataset <- features |>
+  left_join(artwork, by = "artwork_id") |>
+  left_join(albums, by = "album_id")
+
+stopifnot(
+  nrow(dataset) == 9L,
+  !anyDuplicated(dataset$artwork_id)
+)
+
+theme_set(theme_minimal(base_size = 12))
+```
+
+# Quantitative summary
+
+```{r}
+dataset |>
+  select(album, all_of(names(features)[-1])) |>
+  select(where(function(x) !all(is.na(x)))) |>
+  kable(digits = 3)
+```
+
+# Color dominance
+
+```{r}
+#| fig-height: 5
+
+ggplot(
+  dataset,
+  aes(
+    x = color_dominance,
+    y = reorder(album, color_dominance)
+  )
+) +
+  geom_col(fill = "#647D91") +
+  scale_x_continuous(
+    labels = scales::label_percent()
+  ) +
+  labs(
+    x = "Color dominance",
+    y = NULL
+  )
+```
+
+# Color entropy
+
+```{r}
+#| fig-height: 5
+
+ggplot(
+  dataset,
+  aes(
+    x = color_entropy,
+    y = reorder(album, color_entropy)
+  )
+) +
+  geom_col(fill = "#568E80") +
+  labs(
+    x = "Shannon entropy (bits)",
+    y = NULL
+  )
+```
+
+# Dominance and entropy
+
+```{r}
+#| fig-height: 6
+
+ggplot(
+  dataset,
+  aes(
+    x = color_dominance,
+    y = color_entropy
+  )
+) +
+  geom_point(
+    aes(color = mean_chroma),
+    size = 5
+  ) +
+  geom_text(
+    aes(label = album),
+    check_overlap = TRUE,
+    vjust = -1,
+    size = 3
+  ) +
+  scale_color_viridis_c() +
+  scale_x_continuous(
+    labels = scales::label_percent()
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0.05, 0.15))
+  ) +
+  labs(
+    x = "Color dominance",
+    y = "Color entropy (bits)",
+    color = "Mean chroma"
+  )
+```
+
+# Pixel-level distributions
+
+```{r}
+pixel_dir <- "../data-raw/experiments/preprocessed"
+
+pixels <- map_dfr(
+  seq_len(nrow(dataset)),
+  function(i) {
+
+    id <- dataset$artwork_id[i]
+
+    readRDS(
+      file.path(pixel_dir, paste0(id, ".rds"))
+    ) |>
+      mutate(album = dataset$album[i])
+  }
+)
+
+cat("Total pixels:", nrow(pixels))
+```
+
+## Lightness
+
+```{r}
+#| fig-height: 9
+#| fig-width: 10
+
+ggplot(pixels, aes(x = L)) +
+  geom_histogram(
+    aes(y = after_stat(density)),
+    bins = 40,
+    fill = "#647D91",
+    color = "white"
+  ) +
+  facet_wrap(~ album, ncol = 3) +
+  scale_x_continuous(limits = c(0, 100)) +
+  labs(
+    x = "CIELAB lightness (L*)",
+    y = "Density"
+  )
+```
+
+## Chroma
+
+```{r}
+#| fig-height: 9
+#| fig-width: 10
+
+ggplot(pixels, aes(x = chroma)) +
+  geom_histogram(
+    aes(y = after_stat(density)),
+    bins = 40,
+    fill = "#568E80",
+    color = "white"
+  ) +
+  facet_wrap(~ album, ncol = 3) +
+  labs(
+    x = "CIELAB chroma (C*)",
+    y = "Density"
+  )
+```
+
+## Circular hue distribution
+
+```{r}
+#| fig-height: 10
+#| fig-width: 10
+
+hue_step <- 360 / parameters[["hue_bins"]]
+
+hue_data <- pixels |>
+  filter(
+    chroma >= parameters[["achromatic_threshold"]]
+  ) |>
+  mutate(
+    hue_group = floor(hue / hue_step)
+  ) |>
+  count(album, hue_group) |>
+  group_by(album) |>
+  complete(
+    hue_group = seq.int(
+      0, parameters[["hue_bins"]] - 1
+    ),
+    fill = list(n = 0)
+  ) |>
+  mutate(
+    proportion = n / sum(n),
+    hue_center = (hue_group + 0.5) * hue_step
+  ) |>
+  ungroup()
+
+ggplot(
+  hue_data,
+  aes(
+    x = hue_center,
+    y = proportion,
+    fill = hue_center
+  )
+) +
+  geom_col(
+    width = hue_step,
+    color = "white"
+  ) +
+  coord_polar() +
+  facet_wrap(~ album, ncol = 3) +
+  scale_x_continuous(
+    limits = c(0, 360),
+    breaks = c(0, 90, 180, 270),
+    expand = c(0, 0)
+  ) +
+  scale_fill_gradientn(
+    colors = grDevices::hcl(
+      h = seq(0, 360, length.out = 37),
+      c = 50,
+      l = 65
+    ),
+    limits = c(0, 360),
+    guide = "none"
+  ) +
+  labs(
+    x = "Hue angle",
+    y = "Relative frequency"
+  )
+```
+
+Hue frequencies are conditional on chromatic pixels.
+Displayed hue colors are illustrative.
+
+# Correlation analysis
+
+```{r}
+#| fig-height: 8
+#| fig-width: 9
+
+numeric_features <- features |>
+  select(where(is.numeric)) |>
+  select(where(function(x) {
+    all(is.finite(x)) && sd(x) > 0
+  }))
+
+correlation <- cor(
+  numeric_features,
+  method = "spearman"
+)
+
+correlation_data <- as.data.frame(
+  as.table(correlation)
+)
+
+ggplot(
+  correlation_data,
+  aes(
+    x = Var1,
+    y = Var2,
+    fill = Freq
+  )
+) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = sprintf("%.2f", Freq)),
+    size = 3
+  ) +
+  scale_fill_gradient2(
+    low = "#345995",
+    mid = "white",
+    high = "#BD4932",
+    midpoint = 0,
+    limits = c(-1, 1)
+  ) +
+  coord_equal() +
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    )
+  ) +
+  labs(
+    x = NULL,
+    y = NULL,
+    fill = "Spearman rho"
+  )
+```
+
+# Principal component analysis
+
+```{r}
+pca <- prcomp(
+  numeric_features,
+  center = TRUE,
+  scale. = TRUE
+)
+
+variance <- 100 * pca$sdev^2 /
+  sum(pca$sdev^2)
+
+scores <- as.data.frame(pca$x) |>
+  mutate(album = dataset$album)
+
+summary(pca)
+```
+
+```{r}
+#| fig-height: 6
+#| fig-width: 9
+
+ggplot(scores, aes(PC1, PC2)) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "gray80"
+  ) +
+  geom_vline(
+    xintercept = 0,
+    linetype = "dashed",
+    color = "gray80"
+  ) +
+  geom_point(
+    size = 4,
+    color = "#568E80"
+  ) +
+  geom_text(
+    aes(label = album),
+    vjust = -1,
+    size = 3,
+    check_overlap = TRUE
+  ) +
+  labs(
+    x = sprintf("PC1 (%.1f%%)", variance[1]),
+    y = sprintf("PC2 (%.1f%%)", variance[2])
+  )
+```
+
+## PCA loadings
+
+```{r}
+kable(
+  pca$rotation[, 1:2],
+  digits = 3
+)
+```
+
+# Methodological limitations
+
+- The pilot dataset contains only nine artworks.
+- Visual categories are preliminary and non-exclusive.
+- Feature values depend on experimental parameters.
+- Several features are mathematically related.
+- ICC profiles and transparency require further evaluation.
+- Spatial entropy, saliency and background fraction
+  remain unimplemented.
+- PCA and correlations are exploratory and descriptive.
+- Pixel counts do not represent independent biological
+  or statistical replicates.
+
+# Reproducibility
+
+```{r}
+kable(config)
+sessionInfo()
+```
