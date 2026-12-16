@@ -1,0 +1,9 @@
+parameter,value,description
+saliency_method,FT_LAB,Frequency-tuned inspired saliency
+color_space,lab,Color representation
+gaussian_sigma,1,Gaussian standard deviation in pixels
+gaussian_radius,2,Gaussian kernel radius
+boundary_condition,replicate,Image boundary handling
+normalization,sum,Normalize weights to unit sum
+coverage_threshold_1,5,First perceptual coverage threshold
+coverage_threshold_2,10,Second perceptual coverage threshold
