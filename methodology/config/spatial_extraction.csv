@@ -1,0 +1,10 @@
+parameter,value,description
+palette_sizes,5;8;12,Final palette sizes
+seed,42,Random seed
+grid_size,4,Spatial grid resolution
+candidates_per_region,4,Maximum regional candidates
+sample_size,50000,Maximum training pixels
+nstart,20,K-means initializations
+iter_max,300,Maximum K-means iterations
+selection_distance,cie2000,Candidate selection distance
+selection_strategy,greedy,Greedy error minimization
