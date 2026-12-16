@@ -1,0 +1,616 @@
+---
+title: "Chromesthesia"
+subtitle: "08 — Saliency-weighted Candidate Selection"
+author: "Cristian Cervantes"
+date: today
+---
+
+# Introduction
+
+This notebook evaluates M04, Saliency-weighted
+Candidate Selection (SWCS), against RGB k-means,
+CIELAB k-means and spatially stratified candidate
+selection.
+
+M03 and M04 share their candidate pools and
+training samples. Their principal experimental
+difference is the weighting criterion used during
+greedy candidate selection.
+
+# Load data
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(readr)
+library(ggplot2)
+library(knitr)
+library(scales)
+
+theme_set(theme_minimal(base_size = 12))
+
+experiment_dir <- "../data-raw/experiments"
+metadata_dir <- "../data-raw/metadata"
+
+evaluation_dir <- file.path(
+  experiment_dir,
+  "unified_evaluation_M04"
+)
+
+extraction_dir <- file.path(
+  experiment_dir,
+  "saliency_extraction"
+)
+
+read_result <- function(directory, name) {
+  read_csv(
+    file.path(directory, paste0(name, ".csv")),
+    show_col_types = FALSE
+  )
+}
+
+albums <- read_result(metadata_dir, "albums")
+artwork <- read_result(metadata_dir, "artwork")
+
+metadata <- artwork |>
+  left_join(albums, by = "album_id") |>
+  select(artwork_id, album, artist, file_path)
+
+metrics <- read_result(
+  evaluation_dir, "unified_metrics"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+spatial <- read_result(
+  evaluation_dir, "unified_spatial_metrics"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+benchmark <- read_result(
+  evaluation_dir, "benchmark_summary"
+)
+
+abundance <- read_result(
+  evaluation_dir, "standardized_abundance"
+)
+
+comparison <- read_result(
+  evaluation_dir, "M04_vs_M03_comparison"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+diagnostics <- read_result(
+  extraction_dir, "extraction_diagnostics"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+history <- read_result(
+  extraction_dir, "optimization_history"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+regression <- read_result(
+  evaluation_dir, "regression_validation"
+)
+
+method_colors <- c(
+  M01 = "#718BA8",
+  M02 = "#568E80",
+  M03 = "#BE925B",
+  M04 = "#9276AB"
+)
+
+stopifnot(
+  nrow(metrics) == 108L,
+  nrow(spatial) == 324L,
+  nrow(abundance) == 900L,
+  nrow(comparison) == 351L,
+  nrow(diagnostics) == 27L,
+  all(regression$passed),
+  all(diagnostics$M03_reference_passed)
+)
+```
+
+# Experimental configuration
+
+```{r}
+read_csv(
+  "config/saliency_extraction.csv",
+  show_col_types = FALSE
+) |>
+  kable()
+```
+
+# Computational reproducibility
+
+```{r}
+regression |>
+  summarise(
+    checks = n(),
+    passed = sum(passed),
+    max_difference = max(
+      max_difference,
+      na.rm = TRUE
+    )
+  ) |>
+  kable(digits = 16)
+```
+
+## Parallel extraction
+
+```{r}
+read_result(
+  extraction_dir, "parallel_performance"
+) |>
+  kable(digits = 3)
+```
+
+## Parallel evaluation
+
+```{r}
+read_result(
+  evaluation_dir, "parallel_performance"
+) |>
+  kable(digits = 3)
+```
+
+These measurements describe observed walltime.
+They do not establish formal parallel speedup
+without an equivalent serial benchmark.
+
+# Saliency weight concentration
+
+```{r}
+diagnostics |>
+  distinct(
+    album,
+    n_training,
+    effective_sample_size,
+    effective_sample_fraction,
+    max_training_weight
+  ) |>
+  arrange(effective_sample_fraction) |>
+  kable(digits = 4)
+```
+
+```{r}
+#| fig-height: 5
+
+diagnostics |>
+  distinct(album, effective_sample_fraction) |>
+  ggplot(
+    aes(
+      effective_sample_fraction,
+      reorder(album, effective_sample_fraction)
+    )
+  ) +
+  geom_col(fill = "#9276AB") +
+  scale_x_continuous(
+    limits = c(0, 1),
+    labels = label_percent()
+  ) +
+  labs(
+    x = "Effective weighted sample fraction",
+    y = NULL
+  )
+```
+
+The effective weighted sample size describes the
+concentration of normalized pixel weights.
+It does not represent the number of independent
+observations in the artwork.
+
+# Candidate selection agreement
+
+```{r}
+#| fig-height: 5
+
+ggplot(
+  diagnostics,
+  aes(
+    factor(k),
+    album,
+    fill = jaccard_M03
+  )
+) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = sprintf("%.2f", jaccard_M03)),
+    size = 3
+  ) +
+  scale_fill_viridis_c(limits = c(0, 1)) +
+  labs(
+    x = "Palette size",
+    y = NULL,
+    fill = "HEX Jaccard"
+  )
+```
+
+Exact HEX agreement does not necessarily imply
+perceptual agreement or disagreement.
+
+# Optimization history
+
+```{r}
+#| fig-width: 11
+#| fig-height: 9
+
+ggplot(
+  history,
+  aes(
+    step,
+    training_objective,
+    color = factor(k),
+    group = experiment_id
+  )
+) +
+  geom_line(linewidth = 0.9) +
+  geom_point(size = 1.5) +
+  facet_wrap(
+    ~ album,
+    scales = "free_y",
+    ncol = 3
+  ) +
+  labs(
+    x = "Selection step",
+    y = "Saliency-weighted training error",
+    color = "Palette size"
+  )
+```
+
+# Representation benchmark
+
+```{r}
+benchmark |>
+  kable(digits = 3)
+```
+
+```{r}
+#| fig-width: 11
+#| fig-height: 8
+
+benchmark |>
+  select(
+    method, k,
+    global_error,
+    balanced_error,
+    minority_error,
+    contrast_error,
+    saliency_error
+  ) |>
+  pivot_longer(
+    ends_with("_error"),
+    names_to = "metric",
+    values_to = "error"
+  ) |>
+  ggplot(
+    aes(k, error, color = method)
+  ) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  facet_wrap(
+    ~ metric,
+    scales = "free_y"
+  ) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(5, 8, 12)) +
+  labs(
+    x = "Palette size",
+    y = "Mean CIEDE2000 error"
+  )
+```
+
+# Perceptual diversity
+
+```{r}
+ggplot(
+  metrics,
+  aes(
+    factor(k),
+    min_pairwise_delta_e,
+    fill = method
+  )
+) +
+  geom_boxplot() +
+  scale_fill_manual(values = method_colors) +
+  labs(
+    x = "Palette size",
+    y = "Minimum pairwise CIEDE2000"
+  )
+```
+
+## Potential redundancy
+
+```{r}
+metrics |>
+  filter(min_pairwise_delta_e < 2) |>
+  select(
+    album,
+    method,
+    k,
+    min_pairwise_delta_e
+  ) |>
+  arrange(min_pairwise_delta_e) |>
+  kable(digits = 4)
+```
+
+The threshold of two CIEDE2000 units is
+exploratory and is not a universal perceptual
+criterion.
+
+# Spatial evaluation
+
+```{r}
+#| fig-width: 11
+#| fig-height: 5
+
+spatial |>
+  group_by(method, k, grid_size) |>
+  summarise(
+    mean_max = mean(regional_max_error),
+    .groups = "drop"
+  ) |>
+  ggplot(
+    aes(
+      grid_size,
+      mean_max,
+      color = method
+    )
+  ) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  facet_wrap(~ k) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(4, 8, 16)) +
+  labs(
+    x = "Grid resolution",
+    y = "Mean maximum regional error"
+  )
+```
+
+# Controlled comparison: M04 versus M03
+
+```{r}
+comparison |>
+  count(metric, outcome) |>
+  pivot_wider(
+    names_from = outcome,
+    values_from = n,
+    values_fill = 0
+  ) |>
+  kable()
+```
+
+## Absolute differences
+
+Positive differences indicate improvement
+according to the predefined metric direction.
+
+```{r}
+#| fig-width: 11
+#| fig-height: 10
+
+comparison |>
+  filter(grid_size == 0) |>
+  ggplot(
+    aes(
+      factor(k),
+      album,
+      fill = improvement
+    )
+  ) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = sprintf("%.2f", improvement)),
+    size = 2.5
+  ) +
+  facet_wrap(~ metric, ncol = 2) +
+  scale_fill_gradient2(
+    low = "#BC6554",
+    mid = "white",
+    high = "#568E80",
+    midpoint = 0
+  ) +
+  labs(
+    x = "Palette size",
+    y = NULL,
+    fill = "Absolute improvement"
+  )
+```
+
+## Saliency representation
+
+```{r}
+#| fig-height: 6
+
+comparison |>
+  filter(metric == "saliency_mean_delta_e") |>
+  ggplot(
+    aes(
+      factor(k),
+      album,
+      fill = improvement_pct
+    )
+  ) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(
+      label = sprintf("%.1f%%", improvement_pct)
+    ),
+    size = 3
+  ) +
+  scale_fill_gradient2(
+    low = "#BC6554",
+    mid = "white",
+    high = "#568E80",
+    midpoint = 0
+  ) +
+  labs(
+    x = "Palette size",
+    y = NULL,
+    fill = "Error reduction (%)"
+  )
+```
+
+# Representation trade-offs
+
+```{r}
+#| fig-width: 11
+#| fig-height: 5
+
+ggplot(
+  metrics,
+  aes(
+    mean_delta_e,
+    saliency_mean_delta_e,
+    color = method
+  )
+) +
+  geom_point(size = 2.5) +
+  facet_wrap(~ k) +
+  scale_color_manual(values = method_colors) +
+  labs(
+    x = "Global representation error",
+    y = "Saliency-weighted representation error"
+  )
+```
+
+# Comparative palette gallery
+
+Palettes are displayed using standardized
+CIEDE2000 abundance estimates.
+
+Equal-width swatches facilitate comparison
+of the selected colors independently of
+their pixel abundance.
+
+```{r}
+#| echo: false
+#| results: asis
+
+for (id in unique(metrics$artwork_id)) {
+
+  item <- metadata |>
+    filter(artwork_id == id)
+
+  cat(
+    "\n\n## ", item$album,
+    " — ", item$artist, "\n\n",
+    sep = ""
+  )
+
+  path <- file.path("..", item$file_path)
+
+  if (file.exists(path)) {
+
+    cat(
+      '<img src="',
+      knitr::image_uri(path),
+      '" style="width:230px;">',
+      "\n\n",
+      sep = ""
+    )
+  }
+
+  for (size in c(5, 8, 12)) {
+
+    cat(
+      "\n\n### Palette size: ",
+      size, "\n\n",
+      sep = ""
+    )
+
+    for (m in names(method_colors)) {
+
+      palette <- abundance |>
+        filter(
+          artwork_id == id,
+          method == m,
+          k == size
+        ) |>
+        arrange(
+          desc(abundance_de00),
+          position
+        )
+
+      stopifnot(nrow(palette) == size)
+
+      cat("\n\n**", m, "**\n\n", sep = "")
+
+      cat('<div style="display:flex;width:100%;">')
+
+      for (j in seq_len(nrow(palette))) {
+
+        cat(sprintf(
+          paste0(
+            '<div style="flex:1;min-width:0;">',
+            '<div style="height:55px;',
+            'background:%s;"></div>',
+            '<div style="font-size:10px;',
+            'text-align:center;">',
+            '%s<br>%.2f%%',
+            '</div></div>'
+          ),
+          palette$hex[j],
+          palette$hex[j],
+          100 * palette$abundance_de00[j]
+        ))
+      }
+
+      cat("</div>\n\n")
+    }
+  }
+}
+```
+
+# Discussion
+
+Saliency-weighted selection modifies the balance
+between global representation and the recovery
+of chromatically distinctive image elements.
+
+The pilot results indicate heterogeneous
+responses among artworks and palette sizes.
+
+Relative to M03, M04 reduces average
+saliency-weighted, balanced and minority
+representation errors across all three
+evaluated palette sizes.
+
+However, average global representation error
+increases across the same palette sizes.
+
+M04 also increases average minimum perceptual
+separation between selected colors, although
+potential chromatic redundancy persists.
+
+Saliency-weighted selection does not consistently
+outperform conventional CIELAB k-means.
+
+These findings motivate a multicriteria extraction
+framework rather than exclusive optimization of
+saliency or global representation.
+
+# Limitations
+
+- The pilot dataset contains nine artworks.
+- Chromatic saliency is a computational proxy,
+  not measured human visual attention.
+- Optimization and evaluation use the same
+  underlying saliency model.
+- Training and evaluation use the same artwork.
+- Comparisons across palette sizes and spatial
+  resolutions are not independent.
+- Exact HEX agreement does not quantify
+  perceptual palette similarity.
+- Human artistic evaluation remains pending.
+- Formal sensitivity and ablation experiments
+  are necessary.
+- Formal parallel speedup remains unmeasured.
+- General superiority has not been established.
+
+# Reproducibility
+
+```{r}
+sessionInfo()
+```

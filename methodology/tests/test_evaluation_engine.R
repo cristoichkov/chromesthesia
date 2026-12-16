@@ -26,14 +26,37 @@ design <- colors |>
     k
   )
 
+registry <- readr::read_csv(
+  "methodology/config/extraction_registry.csv",
+  show_col_types = FALSE
+) |>
+  dplyr::filter(enabled)
+
+artwork <- readr::read_csv(
+  "data-raw/metadata/artwork.csv",
+  show_col_types = FALSE
+) |>
+  dplyr::filter(review_status == "accepted_pilot")
+
+expected <- tidyr::crossing(
+  artwork_id = artwork$artwork_id,
+  method = registry$method,
+  k = c(5, 8, 12)
+)
+
+keys <- c("artwork_id", "method", "k")
+
 stopifnot(
-  nrow(colors) == 675L,
-  nrow(design) == 81L,
-  setequal(
-    unique(design$method),
-    c("M01", "M02", "M03")
-  ),
-  all(table(design$method) == 27L)
+  nrow(design) == nrow(expected),
+  !anyDuplicated(design[keys]),
+  !anyDuplicated(design$experiment_id),
+  nrow(colors) == sum(expected$k),
+  nrow(dplyr::anti_join(
+    expected, design, by = keys
+  )) == 0L,
+  nrow(dplyr::anti_join(
+    design, expected, by = keys
+  )) == 0L
 )
 
 cat("Experimental registry: PASS\n")

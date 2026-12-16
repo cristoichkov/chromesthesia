@@ -1,17 +1,24 @@
 # Chromesthesia
 # Unified experimental evaluation
-# Version: 0.1.0
+# Version: 0.2.0
 
 library(dplyr)
 library(tidyr)
 library(readr)
 library(purrr)
+library(future)
+library(furrr)
+
+source("data-raw/scripts/00_parallel.R")
 
 source("data-raw/scripts/09_evaluation_engine.R")
 
 pixel_dir <- "data-raw/experiments/preprocessed"
 map_dir <- "data-raw/experiments/saliency_maps"
-output_dir <- "data-raw/experiments/unified_evaluation"
+output_dir <- Sys.getenv(
+  "CHROMESTHESIA_EVAL_DIR",
+  "data-raw/experiments/unified_evaluation"
+)
 
 dir.create(
   output_dir,
@@ -90,7 +97,11 @@ stopifnot(
 
 # Evaluate each artwork
 
-evaluations <- map(
+workers <- configure_parallel(length(artwork_ids))
+
+evaluation_start <- Sys.time()
+
+evaluations <- future_map(
   artwork_ids,
   function(id) {
 
@@ -169,8 +180,24 @@ evaluations <- map(
         )
       }
     )
-  }
+  },
+  .options = furrr_options(
+    seed = 42,
+    scheduling = Inf
+  )
 )
+
+evaluation_seconds <- as.numeric(
+  difftime(
+    Sys.time(),
+    evaluation_start,
+    units = "secs"
+  )
+)
+
+shutdown_parallel()
+
+cat("Evaluation walltime:", evaluation_seconds, "seconds\n")
 
 evaluations <- do.call(c, evaluations)
 
@@ -495,7 +522,17 @@ outputs <- list(
   spatial_summary = spatial_summary,
   paired_comparison = paired_comparison,
   paired_summary = paired_summary,
-  regression_validation = regression
+  regression_validation = regression,
+
+  parallel_performance = tibble(
+    allocated_cpus = as.integer(
+      Sys.getenv("SLURM_CPUS_PER_TASK", "1")
+    ),
+    configured_workers = workers,
+    n_artworks = length(artwork_ids),
+    n_experiments = nrow(design),
+    walltime_seconds = evaluation_seconds
+  )
 )
 
 iwalk(
