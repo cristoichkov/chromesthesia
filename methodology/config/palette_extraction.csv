@@ -1,0 +1,7 @@
+parameter,value,description
+palette_sizes,5;8;12,Number of colors per palette
+seed,42,Random seed
+nstart,20,Number of k-means initializations
+iter_max,300,Maximum number of iterations
+sample_size,50000,Maximum training pixels
+representative,nearest_observed,Observed pixel nearest to centroid

@@ -16,3 +16,5 @@
 /methodology/notebooks/*_files/
 /data-raw/experiments/*.rds
 /data-raw/experiments/**/*.rds
+
+/methodology/logs/
