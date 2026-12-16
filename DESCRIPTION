@@ -1,0 +1,19 @@
+Package: chromesthesia
+Title: Color Palettes from Album Art
+Version: 0.0.0.9000
+Authors@R:
+    person("Cristian", "Cervantes",
+           email = "cristian.cervantes@ib.unam.mx",
+           role = c("aut", "cre"))
+Description: A collection of color palettes inspired by music album
+    artwork, designed for data visualization in R, with support
+    for base R graphics and ggplot2.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.2
+Imports: 
+    ggplot2
+Suggests: 
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
