@@ -1,0 +1,6 @@
+parameter,value,description
+image_size,512,Maximum image dimension in pixels
+lab_bin_width,10,CIELAB quantization interval
+hue_bins,12,Number of circular hue intervals
+achromatic_threshold,5,CIELAB chroma threshold
+edge_threshold,10,Adjacent pixel Delta E 76 threshold
