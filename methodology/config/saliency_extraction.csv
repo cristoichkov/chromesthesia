@@ -1,0 +1,11 @@
+parameter,value,description
+palette_sizes,5;8;12,Final palette sizes
+seed,42,Training sample seed
+grid_size,4,Spatial sampling resolution
+sample_size,50000,Maximum training pixels
+candidate_method,M03,Source of candidate colors
+saliency_method,FT_LAB,Chromatic saliency model
+selection_distance,cie2000,Candidate selection distance
+selection_strategy,greedy,Greedy error minimization
+weighting,saliency,Saliency-weighted representation
+zero_saliency_fallback,regional,Regional weights for uniform images

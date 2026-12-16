@@ -1,0 +1,2 @@
+allocated_cpus,configured_workers,observed_workers,n_experiments,walltime_seconds,cumulative_extraction_seconds
+16,15,15,27,33.181,202.426
