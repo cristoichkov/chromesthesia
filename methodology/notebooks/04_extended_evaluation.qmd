@@ -1,0 +1,439 @@
+---
+title: "Chromesthesia"
+subtitle: "04 — Extended Chromatic Evaluation"
+author: "Cristian Cervantes"
+date: today
+---
+
+# Introduction
+
+This notebook evaluates chromatic representation
+beyond global pixel abundance.
+
+Three complementary perspectives are considered:
+
+- Global pixel-weighted representation.
+- Balanced color-group representation.
+- Minority color-group representation.
+
+The objective is to characterize the limitations
+of conventional palette extraction methods.
+
+# Load data
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(readr)
+library(ggplot2)
+library(knitr)
+library(scales)
+
+metadata_dir <- "../data-raw/metadata"
+experiment_dir <- "../data-raw/experiments"
+
+albums <- read_csv(
+  file.path(metadata_dir, "albums.csv"),
+  show_col_types = FALSE
+)
+
+artwork <- read_csv(
+  file.path(metadata_dir, "artwork.csv"),
+  show_col_types = FALSE
+)
+
+baseline <- read_csv(
+  file.path(experiment_dir,
+            "evaluation/baseline_metrics.csv"),
+  show_col_types = FALSE
+)
+
+extended <- read_csv(
+  file.path(experiment_dir,
+            "extended_evaluation/extended_metrics.csv"),
+  show_col_types = FALSE
+)
+
+groups <- read_csv(
+  file.path(experiment_dir,
+            "extended_evaluation/color_group_metrics.csv"),
+  show_col_types = FALSE
+)
+
+config <- read_csv(
+  "config/palette_evaluation.csv",
+  show_col_types = FALSE
+)
+
+metadata <- artwork |>
+  left_join(albums, by = "album_id") |>
+  select(artwork_id, album, artist)
+
+results <- baseline |>
+  inner_join(
+    extended,
+    by = c(
+      "experiment_id", "artwork_id",
+      "method", "color_space", "k"
+    )
+  ) |>
+  left_join(metadata, by = "artwork_id")
+
+groups <- groups |>
+  left_join(metadata, by = "artwork_id")
+
+stopifnot(
+  nrow(results) == 54L,
+  !anyDuplicated(results$experiment_id),
+  all(is.finite(results$minority_mean_delta_e))
+)
+
+theme_set(theme_minimal(base_size = 12))
+
+method_colors <- c(
+  M01 = "#718BA8",
+  M02 = "#568E80"
+)
+```
+
+# Experimental configuration
+
+```{r}
+kable(config)
+```
+
+# Color group characterization
+
+```{r}
+group_summary <- results |>
+  distinct(
+    album,
+    n_color_groups,
+    n_eligible_groups,
+    n_minority_groups,
+    eligible_pixel_fraction,
+    minority_pixel_fraction
+  )
+
+kable(group_summary, digits = 4)
+```
+
+```{r}
+#| fig-height: 6
+
+ggplot(
+  group_summary,
+  aes(
+    n_minority_groups,
+    reorder(album, n_minority_groups)
+  )
+) +
+  geom_col(fill = "#718BA8") +
+  labs(
+    x = "Number of minority color groups",
+    y = NULL
+  )
+```
+
+```{r}
+#| fig-height: 6
+
+ggplot(
+  group_summary,
+  aes(
+    minority_pixel_fraction,
+    reorder(album, minority_pixel_fraction)
+  )
+) +
+  geom_col(fill = "#568E80") +
+  scale_x_continuous(labels = label_percent()) +
+  labs(
+    x = "Combined minority pixel fraction",
+    y = NULL
+  )
+```
+
+# Representation error
+
+```{r}
+error_data <- results |>
+  select(
+    album, method, k,
+    mean_delta_e,
+    balanced_mean_delta_e,
+    minority_mean_delta_e
+  ) |>
+  pivot_longer(
+    ends_with("delta_e"),
+    names_to = "dimension",
+    values_to = "error"
+  ) |>
+  mutate(
+    dimension = factor(
+      dimension,
+      levels = c(
+        "mean_delta_e",
+        "balanced_mean_delta_e",
+        "minority_mean_delta_e"
+      ),
+      labels = c(
+        "Global",
+        "Balanced",
+        "Minority"
+      )
+    )
+  )
+
+error_summary <- error_data |>
+  group_by(method, k, dimension) |>
+  summarise(
+    mean_error = mean(error),
+    sd_error = sd(error),
+    .groups = "drop"
+  )
+
+kable(error_summary, digits = 3)
+```
+
+```{r}
+#| fig-height: 5
+#| fig-width: 10
+
+ggplot(
+  error_summary,
+  aes(k, mean_error, color = method)
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  facet_wrap(~ dimension) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(5, 8, 12)) +
+  labs(
+    x = "Palette size",
+    y = "Mean CIEDE2000 error"
+  )
+```
+
+# Perceptual coverage
+
+```{r}
+coverage <- results |>
+  select(
+    album, method, k,
+    coverage_de5,
+    balanced_coverage_de5,
+    minority_coverage_de5,
+    coverage_de10,
+    balanced_coverage_de10,
+    minority_coverage_de10
+  ) |>
+  pivot_longer(
+    contains("coverage"),
+    names_to = "metric",
+    values_to = "coverage"
+  ) |>
+  mutate(
+    dimension = case_when(
+      startsWith(metric, "balanced") ~ "Balanced",
+      startsWith(metric, "minority") ~ "Minority",
+      TRUE ~ "Global"
+    ),
+    threshold = if_else(
+      endsWith(metric, "de5"),
+      "Delta E <= 5",
+      "Delta E <= 10"
+    )
+  )
+
+coverage_summary <- coverage |>
+  group_by(method, k, dimension, threshold) |>
+  summarise(
+    coverage = mean(coverage),
+    .groups = "drop"
+  )
+```
+
+```{r}
+#| fig-height: 7
+#| fig-width: 10
+
+ggplot(
+  coverage_summary,
+  aes(k, coverage, color = method)
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  facet_grid(threshold ~ dimension) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(5, 8, 12)) +
+  scale_y_continuous(
+    limits = c(0, 1),
+    labels = label_percent()
+  ) +
+  labs(
+    x = "Palette size",
+    y = "Perceptual coverage"
+  )
+```
+
+# Paired method comparison
+
+```{r}
+comparison <- error_data |>
+  pivot_wider(
+    names_from = method,
+    values_from = error
+  ) |>
+  mutate(
+    difference = M01 - M02,
+    improvement = if_else(
+      M01 > 0,
+      100 * difference / M01,
+      NA_real_
+    ),
+    winner = case_when(
+      difference > 1e-9 ~ "M02",
+      difference < -1e-9 ~ "M01",
+      TRUE ~ "Tie"
+    )
+  )
+
+comparison |>
+  count(dimension, winner) |>
+  kable()
+```
+
+```{r}
+#| fig-height: 7
+#| fig-width: 12
+
+ggplot(
+  comparison,
+  aes(factor(k), album, fill = improvement)
+) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = sprintf("%.1f%%", improvement)),
+    size = 3
+  ) +
+  facet_wrap(~ dimension) +
+  scale_fill_gradient2(
+    low = "#B85C45",
+    mid = "white",
+    high = "#568E80",
+    midpoint = 0
+  ) +
+  labs(
+    x = "Palette size",
+    y = NULL,
+    fill = "Error reduction (%)"
+  )
+```
+
+# Representation trade-offs
+
+```{r}
+#| fig-height: 6
+#| fig-width: 10
+
+ggplot(
+  results,
+  aes(
+    mean_delta_e,
+    minority_mean_delta_e,
+    color = method
+  )
+) +
+  geom_point(size = 3) +
+  facet_wrap(~ k) +
+  scale_color_manual(values = method_colors) +
+  labs(
+    x = "Global representation error",
+    y = "Minority representation error"
+  )
+```
+
+# Color group abundance and representation
+
+```{r}
+#| fig-height: 10
+#| fig-width: 11
+
+groups |>
+  filter(eligible, k == 8) |>
+  ggplot(
+    aes(
+      abundance,
+      mean_error,
+      color = method
+    )
+  ) +
+  geom_point(alpha = 0.35, size = 0.9) +
+  geom_vline(
+    xintercept = 0.01,
+    linetype = "dashed"
+  ) +
+  facet_wrap(~ album, ncol = 3) +
+  scale_x_log10(labels = label_percent()) +
+  scale_color_manual(values = method_colors) +
+  labs(
+    x = "Color group abundance (log scale)",
+    y = "Mean group CIEDE2000 error"
+  )
+```
+
+# Poorly represented minority groups
+
+```{r}
+minority_groups <- groups |>
+  filter(minority) |>
+  separate_wider_delim(
+    group,
+    delim = "_",
+    names = c("L_bin", "a_bin", "b_bin"),
+    cols_remove = FALSE
+  ) |>
+  mutate(
+    across(
+      c(L_bin, a_bin, b_bin),
+      as.numeric
+    )
+  )
+
+worst_groups <- minority_groups |>
+  filter(k == 8) |>
+  group_by(album, method) |>
+  slice_max(
+    mean_error,
+    n = 5,
+    with_ties = FALSE
+  ) |>
+  ungroup()
+
+kable(
+  worst_groups |>
+    select(
+      album, method, group,
+      abundance, mean_error,
+      coverage1, coverage2
+    ),
+  digits = 4
+)
+```
+
+# Methodological considerations
+
+- Color groups are defined using fixed CIELAB bins.
+- Group rarity does not necessarily imply artistic relevance.
+- Balanced metrics assign equal importance to eligible groups.
+- Minority metrics assign equal importance to minority groups.
+- Bin width and abundance thresholds require sensitivity analysis.
+- Comparisons at different palette sizes are not independent.
+- The nine artworks constitute an exploratory pilot dataset.
+- Human evaluation is required to assess artistic fidelity.
+
+# Reproducibility
+
+```{r}
+sessionInfo()
+```
