@@ -6,3 +6,6 @@
 .Rapp.history
 *.Rcheck/
 *.tar.gz
+
+# Original album artwork
+/data-raw/artwork/
