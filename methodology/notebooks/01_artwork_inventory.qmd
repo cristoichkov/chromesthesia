@@ -1,0 +1,168 @@
+---
+title: "Chromesthesia"
+subtitle: "01 — Pilot Album Artwork Inventory"
+author: "Cristian Cervantes"
+date: today
+---
+
+# Introduction
+
+This notebook documents the pilot dataset of album artwork
+used to develop and evaluate the Chromesthesia color
+extraction methodology.
+
+# Load metadata
+
+```{r}
+library(dplyr)
+library(readr)
+library(knitr)
+library(magick)
+
+metadata_dir <- "../data-raw/metadata"
+
+albums <- read_csv(
+  file.path(metadata_dir, "albums.csv"),
+  show_col_types = FALSE
+)
+
+artwork <- read_csv(
+  file.path(metadata_dir, "artwork.csv"),
+  show_col_types = FALSE
+)
+
+categories <- read_csv(
+  file.path(metadata_dir, "visual_categories.csv"),
+  show_col_types = FALSE
+)
+
+relations <- read_csv(
+  file.path(metadata_dir, "album_categories.csv"),
+  show_col_types = FALSE
+)
+
+classification <- relations |>
+  left_join(categories, by = "category_id") |>
+  group_by(album_id) |>
+  summarise(
+    visual_categories = paste(category, collapse = "; "),
+    .groups = "drop"
+  )
+
+inventory <- artwork |>
+  left_join(albums, by = "album_id") |>
+  left_join(classification, by = "album_id") |>
+  mutate(local_path = file.path("..", file_path))
+
+stopifnot(
+  nrow(inventory) == 9L,
+  all(file.exists(inventory$local_path))
+)
+```
+
+# Dataset summary
+
+```{r}
+inventory |>
+  select(
+    artist, album, year,
+    width, height, format,
+    quality_status, review_status
+  ) |>
+  kable()
+```
+
+# Artwork gallery
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+
+local({
+  old_par <- par(
+    mfrow = c(3, 3),
+    mar = c(0, 0, 3, 0)
+  )
+
+  on.exit(par(old_par))
+
+  for (i in seq_len(nrow(inventory))) {
+
+    img <- image_read(inventory$local_path[i])
+    img <- image_resize(img, "600x600")
+
+    plot(as.raster(img), axes = FALSE, asp = 1)
+
+    title(
+      main = paste(
+        inventory$artist[i],
+        inventory$album[i],
+        sep = "\n"
+      ),
+      cex.main = 0.8
+    )
+  }
+})
+```
+
+# Individual artwork review
+
+```{r}
+#| results: asis
+#| fig-width: 5
+#| fig-height: 5
+#| fig-show: asis
+
+for (i in seq_len(nrow(inventory))) {
+
+  cat("\n\n## ", inventory$album[i], "\n\n", sep = "")
+
+  cat("**Artist:** ", inventory$artist[i], "\n\n")
+
+  cat("**Year:** ", inventory$year[i], "\n\n")
+
+  cat(
+    "**Resolution:** ",
+    inventory$width[i], " x ",
+    inventory$height[i], "\n\n",
+    sep = ""
+  )
+
+  cat(
+    "**Visual categories:** ",
+    inventory$visual_categories[i], "\n\n"
+  )
+
+  cat(
+    "**Source:** <",
+    inventory$source_url[i],
+    ">\n\n",
+    sep = ""
+  )
+
+  cat(
+    "**Release:** <https://musicbrainz.org/release/",
+    inventory$release_mbid[i],
+    ">\n\n",
+    sep = ""
+  )
+
+  cat(
+    "**Review status:** ",
+    inventory$review_status[i],
+    "\n\n"
+  )
+
+  img <- image_read(inventory$local_path[i])
+
+  plot(as.raster(image_resize(img, "600x600")))
+
+  cat("\n\n")
+}
+```
+
+# Reproducibility
+
+```{r}
+sessionInfo()
+```

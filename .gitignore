@@ -9,3 +9,10 @@
 
 # Original album artwork
 /data-raw/artwork/
+
+# Private research outputs
+/methodology/_output/
+/methodology/.quarto/
+/methodology/notebooks/*_files/
+/data-raw/experiments/*.rds
+/data-raw/experiments/**/*.rds
