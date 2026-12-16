@@ -1,0 +1,31 @@
+album_id,release_group_mbid,matched_artist,matched_album,first_release_date,primary_type,score
+joy_division_unknown_pleasures,42352def-1aab-3000-b548-895ebd869cb6,Joy Division,Unknown Pleasures,1979-06-15,Album,100
+joy_division_unknown_pleasures,12b3bbf5-a5ba-4749-aa3b-8b7f2dfea6f6,Joy Division,Unknown Pleasures Sessions,1979,NA,93
+joy_division_unknown_pleasures,47216868-4319-4916-a567-dc7ff670e0b4,Joy Division,Closer / Unknown Pleasures,2010,Album,88
+mf_doom_mm_food,ec84ab32-eb41-3d91-a099-7a01c72f21d2,MF DOOM,MM..FOOD,2004-11-16,Album,100
+king_crimson_in_the_court,5b645d87-bacf-4f25-85b3-bcb9fc9d8dc4,King Crimson,In the Court of the Crimson King,1970,Single,100
+king_crimson_in_the_court,a50636b5-5233-3329-a7f3-dba3d0e00ef7,King Crimson,In the Court of the Crimson King,1969-10-10,Album,100
+king_crimson_in_the_court,1966e620-de0e-434c-b497-1908919a2993,King Crimson,In the Court of the Crimson King (King Crimson at 50: A Film by Toby Amies),2022-12-02,Other,74
+beatles_abbey_road,9162580e-5df4-32de-80cc-f45a8d8a9b1d,The Beatles,Abbey Road,1969-09-26,Album,100
+beatles_abbey_road,99a0636c-e69f-3099-85f1-e6049b24946c,The Beatles,Abbey Road Companion,NA,Other,92
+beatles_abbey_road,42ef6001-3113-440c-ae7c-3667c7351e35,The Beatles,Abbey Road Remix,2012,Album,92
+beatles_abbey_road,4b65927f-9611-48b2-a9da-61c72055683a,The Beatles,Abbey Road Interactions,2020,Other,92
+beatles_abbey_road,a265b37e-9c6e-3c84-9acd-f95b9625988c,The Beatles,No. 3 Abbey Road NW8,1991,Other,86
+nirvana_nevermind,1b022e01-4da6-387b-8658-8678046e4cef,Nirvana,Nevermind,1991-09-24,Album,100
+nirvana_nevermind,21590daa-5b86-327d-b090-05f2546d2d4a,Nirvana,Nevermind Sessions,NA,Album,92
+nirvana_nevermind,7391e561-4218-4b33-aba3-0c575e182db1,Nirvana,Nevermind way,NA,Single,92
+nirvana_nevermind,f12e9382-7d56-4a07-8893-b0a44b288312,Nirvana,Nevermind: The Singles,2011-11-25,Single,86
+nirvana_nevermind,fbf5ad0f-4da4-3529-8bb4-03a66b01b863,Nirvana,Nevermind / All Apologies,NA,Album,81
+mastodon_crack_the_skye,defcc444-7255-320d-bf21-888eb4d53ff9,Mastodon,Crack the Skye,2009-02-23,Album,100
+bjork_volta,dd749dc7-dd75-35e7-86fe-3c1db24483c0,Björk,Volta,2007-05-01,Album,100
+bjork_volta,2e77a383-aaed-44c2-b495-69bd3cd55f5c,Björk,Volta RMX Sessions,2014-12-15,Album,86
+pink_floyd_animals,20c77fb4-1c9f-33c8-9d7e-c4977f11e847,Pink Floyd,Animals,1977-01-23,Album,100
+pink_floyd_animals,6f9dbda2-87f3-4d80-a060-43867252b13d,Pink Floyd,Animals in Dortmund,1998,Album,89
+pink_floyd_animals,1bf86272-5119-43a1-bd5c-c29fd3bc334a,Pink Floyd,Animals Unreleased Sessions,2013,Album,89
+pink_floyd_animals,ebf476eb-e6b3-432b-80b8-d7711061ca71,Pink Floyd,Animals Test Acetate,2008,Album,89
+pink_floyd_animals,8b8e321b-2bac-3671-ae1a-8dc45a743db8,Pink Floyd,Animals: Limited Edition Trance Remix,NA,Album,83
+pink_floyd_dark_side_of_the_moon,f5093c06-23e3-404f-aeaa-40f72885ee3a,Pink Floyd,The Dark Side of the Moon,1973-03-24,Album,100
+pink_floyd_dark_side_of_the_moon,ddb7c3c7-09b1-4bb3-bbcb-7c207cb2af06,Pink Floyd,The Dark Side of the Moon (demos),2006,Album,95
+pink_floyd_dark_side_of_the_moon,30fb9d30-e2b1-46d3-9696-5b7a72e8b33c,Pink Floyd,The Dark Side Of The Moon Outtakes,2023,Album,95
+pink_floyd_dark_side_of_the_moon,2e4fb3a5-3e47-3e2a-bdd4-888944793e7c,Pink Floyd,The Dark Side of the Moon Live 1974,1989,Album,91
+pink_floyd_dark_side_of_the_moon,fc851e0c-0261-472b-847c-a0cf8fedf80f,Pink Floyd,The Making of The Dark Side of the Moon,2003,Other,88
