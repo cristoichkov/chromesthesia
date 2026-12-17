@@ -1,0 +1,2 @@
+profile,lambda,tau,n_experiments,mean_delta_e,min_pairwise_delta_e,balanced_mean_delta_e,minority_mean_delta_e,regional_p95_error,contrast_mean_delta_e,saliency_mean_delta_e,pareto_hybrid,pareto_with_M02,M02_nondominated,mean_regret,max_regret,mean_relative_loss,worst_relative_loss,n_objectives_improved
+V08,10,5,27,0.09598583199718332,-0.5165623359321845,-0.01236063161651428,-0.01967182779154405,0.03992382274157295,0.04252267774839931,0.10001330117181524,TRUE,TRUE,TRUE,0.26706600324762586,0.3884675870372367,-0.03859273738303885,0.10001330117181524,3

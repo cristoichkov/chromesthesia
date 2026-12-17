@@ -1,0 +1,819 @@
+---
+title: "Chromesthesia"
+subtitle: "09 — Multicriteria Hybrid Palette Extraction"
+author: "Cristian Cervantes"
+date: today
+---
+
+# Introduction
+
+Chromesthesia Hybrid (M05) integrates five complementary
+pixel-weighting distributions with perceptual candidate
+selection and explicit chromatic redundancy control.
+
+This notebook documents weight characterization,
+parameter exploration, multiobjective selection and
+the comparative evaluation of the selected pilot
+configuration.
+
+# Load data
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(readr)
+library(ggplot2)
+library(knitr)
+library(scales)
+
+theme_set(theme_minimal(base_size = 12))
+
+base <- "../data-raw/experiments"
+
+read_result <- function(directory, name) {
+  read_csv(
+    file.path(
+      base,
+      directory,
+      paste0(name, ".csv")
+    ),
+    show_col_types = FALSE
+  )
+}
+
+albums <- read_csv(
+  "../data-raw/metadata/albums.csv",
+  show_col_types = FALSE
+)
+
+artwork <- read_csv(
+  "../data-raw/metadata/artwork.csv",
+  show_col_types = FALSE
+)
+
+metadata <- artwork |>
+  left_join(albums, by = "album_id") |>
+  select(artwork_id, album, artist, file_path)
+
+metrics <- read_result(
+  "unified_evaluation_M05",
+  "unified_metrics"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+spatial <- read_result(
+  "unified_evaluation_M05",
+  "unified_spatial_metrics"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+benchmark <- read_result(
+  "unified_evaluation_M05",
+  "benchmark_summary"
+)
+
+abundance <- read_result(
+  "unified_evaluation_M05",
+  "standardized_abundance"
+)
+
+regression <- read_result(
+  "unified_evaluation_M05",
+  "regression_validation"
+)
+
+global_pareto <- read_result(
+  "hybrid_pareto",
+  "global_pareto"
+)
+
+local_pareto <- read_result(
+  "hybrid_pareto",
+  "local_unique_pareto"
+) |>
+  left_join(metadata, by = "artwork_id")
+
+loo <- read_result(
+  "hybrid_pareto",
+  "leave_one_artwork_out"
+)
+
+method_colors <- c(
+  M01 = "#718BA8",
+  M02 = "#568E80",
+  M03 = "#BE925B",
+  M04 = "#9276AB",
+  M05 = "#B75B68"
+)
+
+stopifnot(
+  nrow(metrics) == 135L,
+  nrow(spatial) == 405L,
+  nrow(abundance) == 1125L,
+  nrow(global_pareto) == 40L,
+  nrow(local_pareto) == 286L,
+  all(regression$passed)
+)
+```
+
+# Mathematical framework
+
+The hybrid pixel-weighting distribution is defined as
+
+$$
+w_i^H =
+\alpha w_i^G +
+\beta w_i^B +
+\gamma w_i^M +
+\delta w_i^C +
+\epsilon w_i^S
+$$
+
+subject to nonnegative coefficients summing to one.
+
+The optimization objective combines perceptual
+representation error and a redundancy penalty:
+
+$$
+J_H(P) =
+\sum_{i=1}^{N}
+w_i^H \min_{p \in P}\Delta E_{00}(i,p)
++\lambda R(P)
+$$
+
+where
+
+$$
+R(P)=
+\frac{2}{k(k-1)}
+\sum_{i<j}
+\exp\left(
+-\frac{\Delta E_{00}(p_i,p_j)^2}{2\tau^2}
+\right).
+$$
+
+The final palette size is used as the fixed denominator
+during greedy candidate selection.
+
+# Weight characterization
+
+```{r}
+read_result(
+  "hybrid_weights",
+  "criterion_summary"
+) |>
+  kable(digits = 4)
+```
+
+## Weight similarity
+
+```{r}
+similarity <- read_result(
+  "hybrid_weights",
+  "criterion_similarity_summary"
+)
+
+similarity |>
+  kable(digits = 4)
+```
+
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+
+similarity |>
+  select(
+    criterion_a,
+    criterion_b,
+    mean_cosine,
+    mean_tv
+  ) |>
+  pivot_longer(
+    c(mean_cosine, mean_tv),
+    names_to = "metric",
+    values_to = "value"
+  ) |>
+  ggplot(
+    aes(criterion_a, criterion_b, fill = value)
+  ) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = sprintf("%.3f", value)),
+    size = 3
+  ) +
+  facet_wrap(~ metric) +
+  scale_fill_viridis_c(limits = c(0, 1)) +
+  labs(x = NULL, y = NULL)
+```
+
+## Global and regional equivalence
+
+```{r}
+read_result(
+  "hybrid_weights",
+  "global_weight_summary"
+) |>
+  kable(digits = 8)
+```
+
+Uniform training weights and equal-region weights
+were equivalent under the pilot sampling design.
+
+Regional weighting was therefore removed from the
+hybrid mixture, while spatial stratification and
+spatial evaluation were retained.
+
+## Chromatic group representation
+
+```{r}
+read_result(
+  "hybrid_weights",
+  "chromatic_group_diagnostics"
+) |>
+  left_join(metadata, by = "artwork_id") |>
+  select(
+    album,
+    n_full_groups,
+    n_eligible_groups,
+    n_minority_groups,
+    eligible_group_recall,
+    minority_group_recall
+  ) |>
+  kable(digits = 4)
+```
+
+# Experimental parameter space
+
+```{r}
+profiles <- read_csv(
+  "config/hybrid_profiles_v2.csv",
+  show_col_types = FALSE
+)
+
+profiles |>
+  kable()
+```
+
+```{r}
+#| fig-height: 5
+
+profiles |>
+  pivot_longer(
+    -profile,
+    names_to = "criterion",
+    values_to = "weight"
+  ) |>
+  ggplot(
+    aes(
+      profile,
+      weight,
+      fill = criterion
+    )
+  ) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    x = NULL,
+    y = "Weight coefficient (%)"
+  )
+```
+
+# Parameter exploration
+
+The experimental design comprises nine artworks,
+three palette sizes, eight weighting profiles
+and five redundancy strengths.
+
+```{r}
+read_result(
+  "hybrid_extraction",
+  "parallel_performance"
+) |>
+  kable(digits = 3)
+
+read_result(
+  "hybrid_evaluation",
+  "parallel_performance"
+) |>
+  kable(digits = 3)
+```
+
+## Unique palettes
+
+```{r}
+#| fig-width: 9
+#| fig-height: 5
+
+read_result(
+  "hybrid_extraction",
+  "palette_uniqueness"
+) |>
+  left_join(metadata, by = "artwork_id") |>
+  ggplot(
+    aes(
+      factor(k),
+      album,
+      fill = n_unique_palettes
+    )
+  ) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = n_unique_palettes)
+  ) +
+  scale_fill_viridis_c() +
+  labs(
+    x = "Palette size",
+    y = NULL,
+    fill = "Unique palettes"
+  )
+```
+
+# Redundancy sensitivity
+
+```{r}
+penalty <- read_result(
+  "hybrid_extraction",
+  "penalty_comparison"
+)
+
+penalty |>
+  group_by(lambda) |>
+  summarise(
+    configurations = n(),
+    palettes_changed = sum(palette_changed),
+    mean_error_increase = mean(error_increase),
+    mean_redundancy_reduction =
+      mean(redundancy_reduction),
+    mean_separation_increase =
+      mean(separation_increase),
+    .groups = "drop"
+  ) |>
+  kable(digits = 4)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5
+
+penalty |>
+  group_by(lambda, k) |>
+  summarise(
+    min_distance = mean(min_pairwise_delta_e),
+    .groups = "drop"
+  ) |>
+  ggplot(
+    aes(
+      lambda,
+      min_distance,
+      color = factor(k)
+    )
+  ) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  labs(
+    x = "Redundancy strength",
+    y = "Mean minimum pairwise CIEDE2000",
+    color = "Palette size"
+  )
+```
+
+# Multiobjective parameter selection
+
+Seven primary objectives were used to characterize
+representation and diversity trade-offs.
+
+## Global Pareto analysis
+
+```{r}
+global_pareto |>
+  select(
+    profile,
+    lambda,
+    pareto_hybrid,
+    pareto_with_M02,
+    mean_regret,
+    max_regret,
+    mean_relative_loss
+  ) |>
+  arrange(mean_regret) |>
+  kable(digits = 4)
+```
+
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+
+ggplot(
+  global_pareto,
+  aes(
+    mean_regret,
+    max_regret,
+    color = profile,
+    shape = pareto_hybrid
+  )
+) +
+  geom_point(size = 3) +
+  labs(
+    x = "Mean normalized regret",
+    y = "Maximum normalized regret",
+    shape = "Nondominated"
+  )
+```
+
+## Local Pareto fronts
+
+```{r}
+local_pareto |>
+  group_by(album, k) |>
+  summarise(
+    unique_palettes = n(),
+    nondominated_hybrid = sum(pareto_hybrid),
+    nondominated_with_M02 = sum(pareto_with_M02),
+    .groups = "drop"
+  ) |>
+  kable()
+```
+
+## Leave-one-artwork-out sensitivity
+
+```{r}
+loo |>
+  distinct(
+    artwork_id,
+    profile,
+    lambda,
+    tau
+  ) |>
+  left_join(metadata, by = "artwork_id") |>
+  select(album, profile, lambda, tau) |>
+  kable()
+```
+
+This procedure evaluates internal parameter selection
+stability, rather than independent external validation.
+
+# Selected pilot configuration
+
+```{r}
+read_csv(
+  "config/hybrid_selected.csv",
+  show_col_types = FALSE
+) |>
+  kable()
+```
+
+The selected configuration is V08, with lambda = 10
+and tau = 5. It minimizes mean normalized regret
+within the explored parameter space.
+
+# Unified benchmark
+
+```{r}
+benchmark |>
+  kable(digits = 3)
+```
+
+```{r}
+#| fig-width: 11
+#| fig-height: 9
+
+benchmark |>
+  select(
+    method,
+    k,
+    global_error,
+    balanced_error,
+    minority_error,
+    contrast_error,
+    saliency_error
+  ) |>
+  pivot_longer(
+    ends_with("_error"),
+    names_to = "metric",
+    values_to = "error"
+  ) |>
+  ggplot(
+    aes(k, error, color = method)
+  ) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  facet_wrap(
+    ~ metric,
+    scales = "free_y"
+  ) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(5, 8, 12)) +
+  labs(
+    x = "Palette size",
+    y = "Representation error (CIEDE2000)"
+  )
+```
+
+# Perceptual diversity
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5
+
+ggplot(
+  metrics,
+  aes(
+    factor(k),
+    min_pairwise_delta_e,
+    fill = method
+  )
+) +
+  geom_boxplot() +
+  scale_fill_manual(values = method_colors) +
+  labs(
+    x = "Palette size",
+    y = "Minimum pairwise CIEDE2000"
+  )
+```
+
+## Worst-case perceptual separation
+
+```{r}
+metrics |>
+  group_by(method) |>
+  summarise(
+    n_palettes = n(),
+    minimum_distance = min(min_pairwise_delta_e),
+    mean_distance = mean(min_pairwise_delta_e),
+    n_below_2 = sum(min_pairwise_delta_e < 2),
+    .groups = "drop"
+  ) |>
+  kable(digits = 4)
+```
+
+The threshold of two CIEDE2000 units is exploratory.
+It is not a universal perceptual discrimination limit.
+
+# Spatial evaluation
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5
+
+spatial |>
+  group_by(method, k, grid_size) |>
+  summarise(
+    error = mean(regional_p95_error),
+    .groups = "drop"
+  ) |>
+  ggplot(
+    aes(
+      grid_size,
+      error,
+      color = method
+    )
+  ) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  facet_wrap(~ k) +
+  scale_color_manual(values = method_colors) +
+  scale_x_continuous(breaks = c(4, 8, 16)) +
+  labs(
+    x = "Grid resolution",
+    y = "Regional P95 representation error"
+  )
+```
+
+# Paired comparison against CIELAB k-means
+
+```{r}
+primary <- c(
+  "mean_delta_e",
+  "min_pairwise_delta_e",
+  "balanced_mean_delta_e",
+  "minority_mean_delta_e",
+  "regional_p95_error",
+  "contrast_mean_delta_e",
+  "saliency_mean_delta_e"
+)
+
+paired <- metrics |>
+  left_join(
+    spatial |>
+      filter(grid_size == 16) |>
+      select(
+        experiment_id,
+        regional_p95_error
+      ),
+    by = "experiment_id",
+    relationship = "one-to-one"
+  ) |>
+  filter(method %in% c("M02", "M05")) |>
+  select(
+    artwork_id,
+    album,
+    k,
+    method,
+    all_of(primary)
+  ) |>
+  pivot_longer(
+    all_of(primary),
+    names_to = "metric",
+    values_to = "value"
+  ) |>
+  pivot_wider(
+    names_from = method,
+    values_from = value
+  ) |>
+  mutate(
+    difference = M05 - M02,
+
+    relative_difference =
+      100 * difference / M02,
+
+    improvement = if_else(
+      metric == "min_pairwise_delta_e",
+      difference,
+      -difference
+    )
+  )
+
+paired |>
+  group_by(metric) |>
+  summarise(
+    n = n(),
+    absolute_difference = mean(difference),
+    relative_difference =
+      mean(relative_difference),
+    improved = sum(improvement > 1e-8),
+    worse = sum(improvement < -1e-8),
+    ties = sum(abs(improvement) <= 1e-8),
+    .groups = "drop"
+  ) |>
+  kable(digits = 4)
+```
+
+```{r}
+#| fig-width: 11
+#| fig-height: 10
+
+ggplot(
+  paired,
+  aes(
+    factor(k),
+    album,
+    fill = improvement
+  )
+) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = sprintf("%.2f", improvement)),
+    size = 2.5
+  ) +
+  facet_wrap(~ metric, ncol = 2) +
+  scale_fill_gradient2(
+    low = "#BC6554",
+    mid = "white",
+    high = "#568E80",
+    midpoint = 0
+  ) +
+  labs(
+    x = "Palette size",
+    y = NULL,
+    fill = "Absolute improvement"
+  )
+```
+
+# Comparative palette gallery
+
+```{r}
+#| echo: false
+#| results: asis
+
+for (id in unique(metrics$artwork_id)) {
+
+  item <- metadata |>
+    filter(artwork_id == id)
+
+  cat(
+    "\n\n## ", item$album,
+    " — ", item$artist, "\n\n",
+    sep = ""
+  )
+
+  path <- file.path("..", item$file_path)
+
+  if (file.exists(path)) {
+    cat(
+      '<img src="',
+      knitr::image_uri(path),
+      '" style="width:230px;">',
+      "\n\n",
+      sep = ""
+    )
+  }
+
+  for (size in c(5, 8, 12)) {
+
+    cat(
+      "\n\n### Palette size: ",
+      size,
+      "\n\n",
+      sep = ""
+    )
+
+    for (m in names(method_colors)) {
+
+      palette <- abundance |>
+        filter(
+          artwork_id == id,
+          method == m,
+          k == size
+        ) |>
+        arrange(
+          desc(abundance_de00),
+          position
+        )
+
+      stopifnot(nrow(palette) == size)
+
+      cat("\n\n**", m, "**\n\n", sep = "")
+
+      cat(
+        '<div style="display:flex;width:100%;">'
+      )
+
+      for (j in seq_len(nrow(palette))) {
+
+        cat(sprintf(
+          paste0(
+            '<div style="flex:1;min-width:0;">',
+            '<div style="height:55px;',
+            'background:%s;"></div>',
+            '<div style="font-size:10px;',
+            'text-align:center;">',
+            '%s<br>%.2f%%',
+            '</div></div>'
+          ),
+          palette$hex[j],
+          palette$hex[j],
+          100 * palette$abundance_de00[j]
+        ))
+      }
+
+      cat("</div>\n\n")
+    }
+  }
+}
+```
+
+# Computational validation
+
+```{r}
+regression |>
+  summarise(
+    checks = n(),
+    passed = sum(passed),
+    maximum_difference = max(max_difference)
+  ) |>
+  kable(digits = 16)
+```
+
+# Discussion
+
+Chromesthesia Hybrid improves average balanced and
+minority chromatic representation relative to the
+other evaluated methods in the pilot collection.
+
+The selected hybrid configuration also improves
+worst-case perceptual separation and avoids palettes
+with minimum pairwise CIEDE2000 distances below two.
+
+These advantages are accompanied by increased global,
+spatial, contrast-weighted and saliency-weighted
+representation errors relative to CIELAB k-means.
+
+The results support a multicriteria interpretation of
+palette extraction rather than universal superiority
+of a single extraction method.
+
+# Limitations
+
+- The pilot collection contains only nine artworks.
+- Parameter selection and evaluation use the same
+  development collection.
+- The redundancy strength is at the upper boundary
+  of the explored parameter interval.
+- The redundancy distance scale remains fixed.
+- Greedy optimization does not guarantee a global
+  optimum.
+- Mean normalized regret depends on the selected
+  objectives and alternatives.
+- Several evaluation objectives are correlated.
+- Chromatic saliency is not measured human attention.
+- Human artistic fidelity remains untested.
+- Scientific visualization suitability and color
+  vision accessibility require separate evaluation.
+- Formal ablation and robustness experiments remain
+  necessary.
+
+# Reproducibility
+
+```{r}
+sessionInfo()
+```

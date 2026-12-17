@@ -3,5 +3,5 @@ M01,RGB k-means,data-raw/experiments/baseline/baseline_colors.csv,TRUE
 M02,CIELAB k-means,data-raw/experiments/baseline/baseline_colors.csv,TRUE
 M03,Spatially Stratified Candidate Selection,data-raw/experiments/spatial_extraction/spatial_colors.csv,TRUE
 M04,Saliency-weighted Candidate Selection,data-raw/experiments/saliency_extraction/saliency_colors.csv,TRUE
-M05,Chromesthesia Hybrid,,FALSE
+M05,Chromesthesia Hybrid,data-raw/experiments/hybrid_selected/hybrid_colors.csv,TRUE
 M06,Chromesthesia Adaptive,,FALSE

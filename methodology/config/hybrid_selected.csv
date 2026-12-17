@@ -1,0 +1,15 @@
+parameter,value,description
+method,M05,Chromesthesia Hybrid
+profile,V08,Selected pilot weighting profile
+global,0.35,Global representation coefficient
+balanced,0.20,Balanced representation coefficient
+minority,0.15,Minority representation coefficient
+contrast,0.10,Local contrast coefficient
+saliency,0.20,Chromatic saliency coefficient
+lambda,10,Redundancy penalty strength
+tau,5,Redundancy distance scale
+seed,42,Training seed
+grid_size,4,Spatial sampling grid
+sample_size,50000,Maximum training pixels
+selection_rule,minimum_mean_regret,Parameter selection criterion
+validation_status,pilot,External validation pending
