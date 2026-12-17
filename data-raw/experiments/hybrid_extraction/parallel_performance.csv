@@ -1,0 +1,2 @@
+allocated_cpus,configured_workers,observed_workers,n_tasks,n_experiments,n_unique_palettes,abundance_cache_hits,walltime_seconds
+28,27,27,27,1080,286,737,125.01400000000001
