@@ -4,7 +4,23 @@
 
 Extract a discrete palette from your own image, compare five extraction
 methods on nine albums, and check the closest pair of colors before
-making a plot. Pilot release 0.1.1. The catalog works offline.
+making a plot. **Experimental · 0.2.0**. The catalog works offline.
+
+[Guía en español](LEEME.md) · [Pilot methods](methodology/REPRODUCIR.md)
+
+![Sepal measurements for 150 iris flowers, with species encoded by shape and the Volta palette](man/figures/iris.png)
+
+## Install from GitHub
+
+```r
+install.packages(c("remotes", "ggplot2"))
+remotes::install_github("cristoichkov/chromesthesia", build_vignettes = TRUE,
+                         dependencies = TRUE, upgrade = "never")
+library(chromesthesia)
+```
+
+Building the vignette requires Pandoc. For a minimal installation use
+`remotes::install_github("cristoichkov/chromesthesia")`.
 
 ## Install from a source archive
 
@@ -12,7 +28,7 @@ From the directory containing the archive, run the following in R.
 
 ```r
 install.packages(c("farver", "withr", "ggplot2", "colorspace", "magick"))
-install.packages("chromesthesia_0.1.1.tar.gz", repos = NULL, type = "source")
+install.packages("chromesthesia_0.2.0.tar.gz", repos = NULL, type = "source")
 library(chromesthesia)
 ```
 
@@ -50,6 +66,13 @@ were fitted separately. Other sizes up to 12 are deterministic subsets,
 not interpolations. Use fixed limits when comparing panels. The package is
 for nominal categories. Pairwise distances and color vision simulations
 do not certify legibility. Supplement color with shapes, labels or linetypes.
+
+## Reproducibility and citation
+
+The same nine covers were used to tune and evaluate M05. Performance on
+independent images remains untested. Image decoding and resizing can change
+the palette. Record the input, package version and `sessionInfo()`.
+Use `citation("chromesthesia")` for the software reference.
 
 ## Development
 

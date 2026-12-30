@@ -1,6 +1,6 @@
 Package: chromesthesia
 Title: Extract and Compare Discrete Color Palettes from Album Art
-Version: 0.1.1.9000
+Version: 0.2.0
 Authors@R:
     person("Cristian", "Cervantes",
            email = "cristian.cervantes@ib.unam.mx",
@@ -10,6 +10,8 @@ Description: Extract representative colors from local images by combining
     Compare five methods on a pilot collection of album palettes, measure
     pairwise color differences and use discrete scales in 'ggplot2'.
 License: MIT + file LICENSE
+URL: https://github.com/cristoichkov/chromesthesia
+BugReports: https://github.com/cristoichkov/chromesthesia/issues
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
 Imports: farver (>= 2.1.0), withr (>= 3.0.0)

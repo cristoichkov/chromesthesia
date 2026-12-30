@@ -1,31 +1,20 @@
-# Chromesthesia · Revisión del piloto 0.1.1 <img src="man/figures/logo.png" align="right" width="152" alt="Chromesthesia" />
+# Chromesthesia · Versión experimental 0.2.0 <img src="man/figures/logo.png" align="right" width="152" alt="Chromesthesia" />
 
-Este árbol es una copia de trabajo para evaluar la biblioteca de R y continuar el estudio. Los 135 resultados proceden de la evaluación unificada original. Los archivos de investigación se conservan fuera de la distribución instalable. El ZIP omite el historial Git, las portadas, los píxeles, los mapas de saliencia, las cachés de Quarto, el HTML anterior que contiene imágenes y los registros de ejecución del servidor.
+El catálogo incluye 135 paletas de nueve portadas. El mismo piloto sirvió para ajustar y evaluar M05. Falta evaluar su desempeño con una colección independiente.
+
+![Medidas de sépalos de iris por especie con la paleta Volta](man/figures/iris.png)
 
 **Para explorar sin R**, abre [la galería local](methodology/results/galeria.html) en tu navegador. Compara M02 frente a M05 para *The Dark Side of the Moon* con 12 colores. Después prueba *Crack the Skye* con 5, primero en la vista original y luego con protanopía simulada. Cada fila muestra la llamada de R que recupera los colores originales.
 
-## Primero, verifica el piloto corregido
-
-Esta versión corrige el cálculo de CIELAB para negro puro. El catálogo, los parámetros y los criterios de coincidencia se mantienen. Consulta el [diagnóstico de 0.1.1](methodology/validation/0.1.1/DIAGNOSTICO.md).
-
-Desde la raíz del proyecto puedes consultar el valor del negro en tu equipo sin necesitar imágenes. El segundo comando usa el ZIP privado del piloto ya descargado junto a la carpeta del proyecto y ejecuta la validación completa en un directorio hermano nuevo. El programa toma los archivos R de la carpeta actual. No necesita instalar el paquete.
-
-```bash
-Rscript methodology/tests/replay_m05.R --negro
-CHROMA_CORES=4 python3 ../chromesthesia-piloto.zip
-```
-
-Si solo vas a repetir el experimento con el ZIP privado, basta el segundo comando. Busca en la salida la línea que comienza por «Negro #000000» y el resumen final. Espera 27/27 en matrices originales. El resultado desde imágenes también depende de que los píxeles coincidan.
-
 ## Instalación
 
-El archivo distribuido por separado `chromesthesia_0.1.1.tar.gz` ya incluye la viñeta y las ayudas. Si decides reconstruirlo desde este proyecto, ejecuta desde la carpeta que contiene el directorio `chromesthesia-0.1.1/`.
+El archivo distribuido por separado `chromesthesia_0.2.0.tar.gz` ya incluye la viñeta y las ayudas. Si decides reconstruirlo desde este proyecto, ejecuta desde la carpeta que contiene el directorio `chromesthesia/`.
 
 ```bash
 Rscript -e 'install.packages(c("farver","withr","colorspace","ggplot2","magick","knitr","rmarkdown","testthat"), repos = "https://cloud.r-project.org")'
-R CMD build chromesthesia-0.1.1
-R CMD check --as-cran chromesthesia_0.1.1.tar.gz
-R CMD INSTALL chromesthesia_0.1.1.tar.gz
+R CMD build chromesthesia
+R CMD check --as-cran chromesthesia_0.2.0.tar.gz
+R CMD INSTALL chromesthesia_0.2.0.tar.gz
 ```
 
 La compilación de la viñeta necesita Pandoc y la comprobación del manual PDF requiere LaTeX. Para instalar el archivo ya construido puedes usar solo `farver` y `withr` como dependencias obligatorias. Las funciones para ggplot2, simulación y archivos de imagen comprueban sus dependencias opcionales. En Linux, compilar `magick` desde fuentes puede requerir las bibliotecas de desarrollo de ImageMagick.
@@ -84,3 +73,8 @@ El primero compara HEX, orden de selección y abundancia con el piloto. El segun
 - [Pruebas y cambios](REVISION.md). Resume el alcance de la comprobación y los pendientes.
 
 La licencia MIT se refiere al software propio. Conserva privados los recursos visuales que no tengan permiso de redistribución. Antes de hacer público tu repositorio original revisa también el historial, las imágenes incrustadas y la procedencia de los metadatos. No se efectuó un envío a CRAN, una revista o GitHub.
+
+## Cita y reproducibilidad
+
+Usa `citation("chromesthesia")` y conserva la salida de `sessionInfo()`.
+Para comprobar el tratamiento del negro puro ejecuta `Rscript methodology/tests/replay_m05.R --negro` desde la raíz. La reproducción completa requiere las imágenes y matrices privadas del piloto. Consulta el [diagnóstico](methodology/validation/0.1.1/DIAGNOSTICO.md).

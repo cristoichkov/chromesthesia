@@ -1,0 +1,8 @@
+bibentry(
+  bibtype = "Manual",
+  title = paste0("chromesthesia: ", meta$Title),
+  author = person("Cristian", "Cervantes"),
+  year = "2026",
+  note = paste("R package version", meta$Version),
+  url = "https://github.com/cristoichkov/chromesthesia"
+)

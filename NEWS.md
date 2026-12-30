@@ -1,3 +1,10 @@
+# chromesthesia 0.2.0
+
+* Add software citation metadata for GitHub and R.
+* Illustrate the Volta scale with iris measurements in both guides.
+* Document the completed 0.1.1 pilot replay on MAGINOT.
+* Keep the catalog, extraction algorithm and public functions unchanged.
+
 # chromesthesia 0.1.1
 
 * Use the pilot RGB-to-CIELAB conversion in M05 and the external benchmark.

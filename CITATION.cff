@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use Chromesthesia, please cite the version used."
+title: "chromesthesia: Extract and Compare Discrete Color Palettes from Album Art"
+type: software
+authors:
+  - family-names: Cervantes
+    given-names: Cristian
+version: "0.2.0"
+license: MIT
+repository-code: "https://github.com/cristoichkov/chromesthesia"

@@ -53,4 +53,8 @@ Los archivos de 0.1.0 en la carpeta hermana corresponden a la revisión inicial.
 
 Con R 4.5.3 y farver 2.1.2 compilado con FMA, las 27 paletas reconstruidas desde las nueve matrices del piloto coincidieron en las 225 posiciones HEX, el orden de selección y las abundancias dentro de la tolerancia. La mayor diferencia absoluta de abundancias fue 2.78e-17. Las 99 comprobaciones de testthat pasaron en el control del paquete con R 4.5.0. El resultado de `R CMD check` fue `Status: OK`.
 
-Al procesar otra vez las imágenes en el entorno de prueba con ImageMagick 7.1.1.39 se observaron 37 749 píxeles distintos de 2 349 568. Coincidieron 17 de 27 conjuntos. En la ejecución de 0.1.0 en MAGINOT con ImageMagick 7.1.1.47 los píxeles fueron idénticos. La discrepancia de preprocesamiento en Debian y la de clasificación de negros son fenómenos distintos. Esta revisión no determina cuál de las diferencias entre bibliotecas de imagen explica el cambio de píxeles. La validación de 0.1.1 en MAGINOT permanece pendiente.
+Al procesar otra vez las imágenes en el entorno de prueba con ImageMagick 7.1.1.39 se observaron 37 749 píxeles distintos de 2 349 568. Coincidieron 17 de 27 conjuntos. En la ejecución de 0.1.0 en MAGINOT con ImageMagick 7.1.1.47 los píxeles fueron idénticos. La discrepancia de preprocesamiento en Debian y la de clasificación de negros son fenómenos distintos. Esta revisión no determina cuál de las diferencias entre bibliotecas de imagen explica el cambio de píxeles.
+
+## Resultado en MAGINOT con 0.1.1
+
+Según el registro del responsable del proyecto, con R 4.5.3, farver 2.1.2 e ImageMagick 7.1.1.47, cambiaron 0 de 2 349 568 píxeles. Coincidieron 27/27 paletas desde matrices en colores, orden y abundancias y 27/27 conjuntos desde imágenes. Este resultado documenta la reproducción del piloto en ese entorno.
