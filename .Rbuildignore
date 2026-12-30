@@ -7,3 +7,7 @@
 ^REVISION\.md$
 ^branding$
 ^CITATION\.cff$
+^_pkgdown\.yml$
+^pkgdown$
+^docs$
+^vignettes/articles$

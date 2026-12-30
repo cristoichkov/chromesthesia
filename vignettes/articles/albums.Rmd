@@ -1,0 +1,38 @@
+---
+title: Album gallery
+output: rmarkdown::html_document
+---
+
+Browse all nine albums or select one to compare extraction methods. Click a
+swatch to copy a HEX value. Each strip follows the order returned by
+`chroma_palette()`. Equal widths give every color the same space.
+
+<div class="controls" id="crate">
+<label>Album<select id="album"><option value="">All albums</option></select></label>
+<label>Method<select id="method"></select></label>
+<label>Colors<select id="size"></select></label>
+<label>Background<select id="paper"><option value="light">White</option><option value="dark">Black</option></select></label>
+</div>
+<p id="summary" aria-live="polite"></p>
+<div id="records"></div>
+<noscript>Enable JavaScript for the gallery, or run chroma_albums() and chroma_palette("Volta", n = 5) in R.</noscript>
+
+```{r catalog, echo=FALSE, results="asis", message=FALSE}
+library(chromesthesia)
+albums <- chroma_albums()
+palettes <- chroma_catalog()
+palettes <- palettes[order(palettes$position), ]
+sets <- split(palettes$hex, with(palettes, paste(album_id, method, k, sep = "/")))
+stopifnot(length(sets) == 135L)
+data <- list(albums = albums[c("album_id", "artist", "album", "year")],
+             sets = sets)
+cat('<script id="catalog-data" type="application/json">',
+    jsonlite::toJSON(data, auto_unbox = TRUE), '</script>\n', sep = "")
+```
+
+The five-, eight- and twelve-color palettes were fitted independently.
+To use an intermediate size, such as six groups, request
+`chroma_palette("Volta", n = 6)`. R selects six colors from the eight-color
+palette using their pairwise separation.
+
+[How the five methods work](methods.html) · [Use a palette in ggplot2](science.html)
