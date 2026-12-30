@@ -1,4 +1,4 @@
-# Chromesthesia · Revisión del piloto 0.1.1
+# Chromesthesia · Revisión del piloto 0.1.1 <img src="man/figures/logo.png" align="right" width="152" alt="Chromesthesia" />
 
 Este árbol es una copia de trabajo para evaluar la biblioteca de R y continuar el estudio. Los 135 resultados proceden de la evaluación unificada original. Los archivos de investigación se conservan fuera de la distribución instalable. El ZIP omite el historial Git, las portadas, los píxeles, los mapas de saliencia, las cachés de Quarto, el HTML anterior que contiene imágenes y los registros de ejecución del servidor.
 
