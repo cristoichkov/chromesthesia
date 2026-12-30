@@ -80,7 +80,6 @@ El primero compara HEX, orden de selección y abundancia con el piloto. El segun
 ## Continuar el artículo
 
 - [Protocolo para nuevas portadas](methodology/protocols/validacion_externa.md). Separa el conjunto de desarrollo del externo y explica el script 20.
-- [Propuesta del manuscrito](methodology/protocols/manuscrito.md). Incluye título, hipótesis, figuras y antecedentes.
 - [Pruebas y cambios](REVISION.md). Resume el alcance de la comprobación y los pendientes.
 
 La licencia MIT se refiere al software propio. Conserva privados los recursos visuales que no tengan permiso de redistribución. Antes de hacer público tu repositorio original revisa también el historial, las imágenes incrustadas y la procedencia de los metadatos. No se efectuó un envío a CRAN, una revista o GitHub.
