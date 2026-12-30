@@ -1,0 +1,50 @@
+url: https://cristoichkov.github.io/chromesthesia/
+title: Chromesthesia
+home:
+  title: Color palettes from album art
+  description: Explore 135 discrete color palettes, compare five extraction methods and use album colors in R and ggplot2.
+  sidebar: false
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#983c24"
+    body-bg: "#fcf8ef"
+    body-color: "#241c26"
+    border-radius: "0.35rem"
+    code-color: "#883227"
+    link-decoration: "underline"
+navbar:
+  structure:
+    left: [front, start, albums, science, methods, access, reference, news, cite]
+    right: [github]
+  components:
+    front:
+      text: Home
+      href: index.html
+    start:
+      text: Get started
+      href: articles/chromesthesia.html
+    albums:
+      text: Album gallery
+      href: articles/albums.html
+    science:
+      text: Scientific gallery
+      href: articles/science.html
+    methods:
+      text: Methods
+      href: articles/methods.html
+    access:
+      text: Accessibility
+      href: articles/access.html
+    cite:
+      text: Citation
+      href: authors.html#citation
+news:
+  cran_dates: false
+reference:
+- title: Browse and select
+  contents: [chroma_albums, chroma_palette]
+- title: Extract and inspect
+  contents: [chroma_extract, chroma_check]
+- title: Plot discrete categories
+  contents: [scale_colour_chroma]

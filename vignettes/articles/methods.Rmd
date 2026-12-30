@@ -1,0 +1,116 @@
+---
+title: Methods
+output: rmarkdown::html_document
+---
+
+## One cover, five palettes
+
+Which colors change when the cover and palette size stay fixed? Here each
+row shows eight colors from Björk's *Volta* in catalog order. Equal widths
+give small accents the same space as the dominant red.
+
+```{r compare, echo=FALSE, fig.width=7, fig.height=3.25, dpi=144, fig.alt="Five eight-color palettes from Volta. All start with red. The closest pair has a CIEDE2000 difference of 21.0, 15.1, 15.5, 26.0 and 20.3 for M01 through M05, respectively."}
+library(chromesthesia)
+ids <- sprintf("M%02d", 1:5)
+pal <- lapply(ids, function(m) chroma_palette("Volta", 8, method = m))
+gap <- vapply(pal, function(p) chroma_check(p)$min_de00, numeric(1))
+
+par(mar = rep(0.2, 4), fg = "#302531", col = "#302531")
+plot.new()
+plot.window(c(-1.2, 9.3), c(0, 5.7), xaxs = "i", yaxs = "i")
+text(8.65, 5.3, "Min. DE00", cex = 0.8, font = 2)
+for (i in seq_along(ids)) {
+  y <- 5 - i
+  rect(0:7, y + 0.06, 1:8, y + 0.94, col = pal[[i]], border = "white")
+  text(-0.6, y + 0.5, ids[i], font = 2)
+  text(8.65, y + 0.5, sprintf("%.1f", gap[i]))
+}
+```
+
+The last column gives the **smallest CIEDE2000 color difference** among
+the 28 pairs in each row. For M02 the closest pair is red and dark rose
+(positions 1 and 5). For M04 it is near-white and light blue (3 and 7).
+M04 has the largest minimum here. This measures separation within the palette.
+Reconstruction error asks a separate question about how well the colors
+represent the image.
+
+<details>
+<summary>Reproduce the comparison in R</summary>
+
+```{r compare-code, ref.label="compare", echo=TRUE, eval=FALSE}
+```
+
+</details>
+
+## How each method selects colors
+
+| Method | Selection rule |
+|:--|:--|
+| **M01 · RGB** | K-means groups pixels by squared Euclidean distance in red, green and blue coordinates. Each cluster contributes the observed pixel closest to its center. |
+| **M02 · CIELAB** | The same procedure uses lightness and two opponent color axes. K-means still uses squared Euclidean distance in this space. |
+| **M03 · Spatial** | A 4 × 4 grid contributes up to four local candidates per region alongside candidates from the whole image. Each region receives equal total weight during selection. |
+| **M04 · Saliency** | The M03 candidates and sample are reused. Pixels receive more weight when their smoothed Lab values differ more from the image mean. This is a proxy for visual prominence. |
+| **M05 · Hybrid** | The same candidate pool is scored with five pixel weighting schemes and a penalty for selecting similar colors. This is the default method. |
+
+M03–M05 add one color at a time. At each step, every sampled pixel is
+compared with the closest color in the proposed palette using CIEDE2000.
+The method chooses the candidate with the lowest weighted mean error, including
+the penalty for M05. Earlier choices stay fixed, so the result can miss the
+global optimum.
+
+## What M05 prioritizes
+
+The defaults come from pilot profile **V08**. The percentages specify how
+much each component contributes to the pixel weights. They do not reserve
+slots in the palette.
+
+| Component | Weight | What receives emphasis |
+|:--|--:|:--|
+| Global | 35% | Colors in proportion to the area they occupy. |
+| Balanced | 20% | Equal weight for each sampled Lab bin covering at least 0.01% of the image. |
+| Minority | 15% | Equal weight for bins covering 0.01% to 1% of the image. |
+| Contrast | 10% | Pixels with large color differences from their immediate horizontal and vertical neighbors. |
+| Saliency | 20% | Smoothed colors far from the image mean, as in M04. |
+
+The bins span 10 units along each Lab axis. A minority bin might capture a
+small design detail or an image artifact. The Gaussian penalty is strongest
+for similar colors. `lambda = 10` sets its strength and `tau = 5` sets the
+scale in CIEDE2000 units. Setting `lambda = 0` removes the penalty while
+keeping the pixel weights.
+
+## Look up a palette or fit a new one
+
+`chroma_palette()` reads 135 stored palettes from nine covers, five methods
+and three independently fitted sizes (5, 8 and 12). For six colors, for
+example, it checks all 28 subsets of the eight-color palette and keeps the
+one with the largest minimum pairwise difference. For a single color it
+returns the most abundant member of the five-color palette.
+
+`chroma_extract()` fits **M05 only** to a new image with 2 to 12 colors.
+Try reducing three equal bands to two colors.
+
+```{r extract}
+library(chromesthesia)
+img <- matrix(rep(c("#291945", "#DA715A", "#F9DB9A"), each = 12), 6)
+chroma_extract(img, n = 2, seed = 42)
+```
+
+The orange and pale yellow bands share the orange representative. Its
+`abundance_de00` is therefore two thirds. This column counts the fraction
+of all working-image pixels assigned to each color using CIEDE2000.
+The rows are sorted by that fraction. `selection_order` records when the
+algorithm chose each color.
+
+## Reproducibility and limits
+
+File input uses **magick** to read the first frame, convert to sRGB,
+composite transparency over white and resize to fit 512 × 512 pixels.
+An opaque HEX matrix of up to 512 pixels per side skips resizing. Save the
+working matrix, seed, parameters and software versions. Different image
+libraries can yield different pixels even with the same seed.
+
+The same nine covers informed both tuning and evaluation. Reproducing their
+palettes checks the implementation. Performance on independent artwork
+remains untested. Explore another cover in the [Album gallery](albums.html)
+and check [contrast and color vision simulations](access.html) before
+using a palette in a figure.

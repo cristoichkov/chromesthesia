@@ -1,0 +1,80 @@
+---
+title: Accessibility
+output: rmarkdown::html_document
+---
+
+Choose a palette to compare the original colors with three color vision
+simulations. Switch the background to see which marks might disappear in a
+figure. The numbers below each color give its contrast ratio against that
+background.
+
+<div class="controls" id="inspect">
+<label>Album<select id="album"></select></label>
+<label>Method<select id="method"></select></label>
+<label>Colors<select id="size"></select></label>
+<label>Background<select id="paper"><option value="light">White</option><option value="dark">Black</option></select></label>
+</div>
+<p id="summary" aria-live="polite"></p>
+<div id="views"></div>
+<noscript>Enable JavaScript to compare palettes interactively. The example below also runs in R.</noscript>
+
+```{r simulations, echo=FALSE, results="asis", message=FALSE}
+library(chromesthesia)
+albums <- chroma_albums()
+sets <- list()
+for (id in albums$album_id) for (m in sprintf("M%02d", 1:5)) for (n in 2:12) {
+  p <- chroma_palette(id, n, method = m)
+  check <- chroma_check(p, simulate = TRUE)
+  views <- list(p, colorspace::protan(p, severity = 1, linear = TRUE),
+                   colorspace::deutan(p, severity = 1, linear = TRUE),
+                   colorspace::tritan(p, severity = 1, linear = TRUE))
+  sets[[paste(id, m, n, sep = "/")]] <- lapply(seq_along(views), function(i) {
+    colors <- views[[i]]
+    row <- check[i, ]
+    stopifnot(colors[row$i] == row$hex_i, colors[row$j] == row$hex_j)
+    list(hex = colors, pair = c(row$i, row$j), minimum = row$min_de00)
+  })
+}
+stopifnot(length(sets) == 495L)
+data <- list(albums = albums[c("album_id", "artist", "album", "year")],
+             sets = sets)
+cat('<script id="catalog-data" type="application/json">',
+    jsonlite::toJSON(data, auto_unbox = TRUE, digits = 12), '</script>\n', sep = "")
+```
+
+## Reading the results
+
+**Contrast against the background.** The ratio compares the relative
+luminance of a mark with the selected white or black background. A ratio
+of 1 to 1 means equal luminance. For essential graphical elements, the
+[WCAG guidance on non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+uses a minimum of 3 to 1 against adjacent colors. For ordinary text, the
+[minimum at level AA](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+is 4.5 to 1. Assess adjoining fills and outlines separately. The display
+rounds the ratios, so use the original numbers for borderline decisions.
+
+**Separation within the palette.** A dot below a swatch identifies a member
+of the closest pair in that row. Its indices refer to the original order.
+A smaller minimum CIEDE2000 difference (ΔE₀₀) means a closer pair. This
+measure has no universal passing score. A bright point can stand out
+against black while still looking very much like another bright point.
+
+**Simulations.** The three previews use `colorspace` at severity 1 in linear
+RGB, as in `chroma_check()`. These are approximations. Reserve a second cue
+for each group, such as symbol, line type or a direct label. Inspect the plot
+at the size readers will see it and try it in grayscale.
+
+## Reproduce the check in R
+
+<div id="check-example"></div>
+
+```{r example}
+library(chromesthesia)
+p <- chroma_palette("Volta", n = 5, method = "M05")
+chroma_check(p, simulate = TRUE)
+colorspace::contrast_ratio(p, "#FFFFFF")
+```
+
+The last line measures contrast for the original colors against white.
+Replace `"#FFFFFF"` with your figure background. For an example with
+two visual cues, see the [Scientific gallery](science.html).

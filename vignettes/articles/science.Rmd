@@ -1,0 +1,162 @@
+---
+title: Scientific gallery
+output: rmarkdown::html_document
+---
+
+Use an album palette to distinguish species, compare plant weights or
+summarize insect counts. All three datasets come with R. Run the setup
+once, then open the code below any figure.
+
+```{r science-options, include=FALSE}
+knitr::opts_chunk$set(fig.width = 7.4, fig.height = 4.3, dpi = 150,
+                      fig.align = "center", out.width = "100%")
+```
+
+<details>
+<summary>Set up the packages and plot theme</summary>
+
+```{r science-setup, message=FALSE}
+library(chromesthesia)
+library(ggplot2)
+
+ink <- "#292431"
+paper <- theme_minimal(base_size = 13) +
+  theme(
+    text = element_text(colour = ink),
+    axis.text = element_text(colour = ink),
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(colour = "#E9E5E1"),
+    plot.background = element_rect(fill = "white", colour = NA),
+    plot.margin = margin(14, 18, 14, 14)
+  )
+```
+
+</details>
+
+## Iris morphology
+
+**King Crimson** · *In the Court of the Crimson King*
+
+Do the species overlap when we consider all four flower measurements?
+Standardize the measurements, fit a principal component analysis (PCA),
+then use species names to label the points. A dark outline keeps the
+lightest fill visible against white.
+
+```{r pca, echo=FALSE, fig.height=5.2, fig.alt="Iris PCA. Circular setosa points form a separate cluster. Triangles for versicolor and squares for virginica overlap."}
+fit <- prcomp(iris[, 1:4], scale. = TRUE)
+scores <- data.frame(fit$x, species = iris$Species)
+pct <- 100 * fit$sdev^2 / sum(fit$sdev^2)
+species <- levels(iris$Species)
+
+ggplot(scores, aes(PC1, PC2, fill = species, shape = species)) +
+  geom_point(size = 3.1, colour = ink, stroke = 0.55) +
+  scale_fill_chroma("king_crimson_in_the_court", limits = species) +
+  scale_shape_manual(values = c(21, 24, 22), limits = species) +
+  coord_equal() +
+  labs(x = sprintf("PC1 (%.1f%%)", pct[1]),
+       y = sprintf("PC2 (%.1f%%)", pct[2]),
+       fill = "Species", shape = "Species") +
+  paper +
+  theme(legend.text = element_text(face = "italic"))
+```
+
+The first two components account for `r sprintf("%.1f%%", sum(pct[1:2]))`
+of the variance. *Iris setosa* forms a distinct cluster. *I. versicolor*
+and *I. virginica* overlap in this projection.
+
+<details>
+<summary>Show R code for the PCA</summary>
+
+```{r show-pca, ref.label='pca', eval=FALSE}
+```
+
+</details>
+
+## Plant dry weight
+
+**The Beatles** · *Abbey Road*
+
+How much do individual weights vary within each group? Each box spans the
+middle 50% of observations. The line marks the median. A slight horizontal
+jitter reveals observations with similar weights while preserving their
+vertical positions.
+
+```{r plant, echo=FALSE, fig.alt="Thirty plant weights in three groups. Treatment 2 has the highest median, but all three groups overlap."}
+groups <- levels(PlantGrowth$group)
+
+ggplot(PlantGrowth, aes(group, weight, fill = group)) +
+  geom_boxplot(width = 0.54, colour = ink, outlier.shape = NA,
+               alpha = 0.45) +
+  geom_point(
+    position = position_jitter(width = 0.16, height = 0, seed = 37),
+    shape = 21, colour = ink, size = 3.5, stroke = 0.7
+  ) +
+  scale_fill_chroma("Abbey Road", limits = groups, guide = "none") +
+  scale_x_discrete(labels = c(ctrl = "Control", trt1 = "Treatment 1",
+                              trt2 = "Treatment 2")) +
+  labs(x = NULL, y = "Dried plant weight") +
+  paper +
+  theme(panel.grid.major.x = element_blank())
+```
+
+Treatment 2 has the highest sample median. All three groups contain ten
+observations. In treatment 1, two observations lie above the upper whisker.
+
+<details>
+<summary>Show R code for the boxplots</summary>
+
+```{r show-plant, ref.label='plant', eval=FALSE}
+```
+
+</details>
+
+## Insect counts
+
+**Björk** · *Volta*
+
+Which sprays have the lowest average counts? Sort the rows by mean count
+and keep the color scale in alphabetical order. Each circle marks the mean
+across 12 experimental units. The line extends one sample standard deviation
+on each side to show variation among units.
+
+```{r insects, echo=FALSE, fig.alt="Mean insect counts per spray with one standard deviation on either side. Spray C has the lowest mean at 2.1 and F the highest at 16.7."}
+sprays <- levels(InsectSprays$spray)
+counts <- aggregate(count ~ spray, InsectSprays, mean)
+spread <- aggregate(count ~ spray, InsectSprays, sd)
+names(spread)[2] <- "sdev"
+stats <- merge(counts, spread, by = "spray")
+
+ggplot(stats, aes(y = reorder(spray, count))) +
+  geom_segment(aes(x = count - sdev, xend = count + sdev,
+                   yend = reorder(spray, count), colour = spray),
+               linewidth = 2.5, lineend = "round") +
+  geom_point(aes(x = count), shape = 21, fill = "white",
+             colour = ink, size = 3.7, stroke = 1.1) +
+  geom_text(aes(x = count, label = sprintf("%.1f", count)),
+            nudge_y = 0.32, colour = ink, size = 4) +
+  scale_colour_chroma("Volta", limits = sprays, guide = "none") +
+  scale_x_continuous(breaks = seq(0, 25, 5)) +
+  labs(x = "Insect count", y = "Spray") +
+  paper +
+  theme(panel.grid.major.y = element_blank())
+```
+
+Spray C has the lowest sample mean and spray F the highest. The numbers
+give the means. The lines describe the spread of observations and should
+not be interpreted as confidence intervals.
+
+<details>
+<summary>Show R code for the interval plot</summary>
+
+```{r show-insects, ref.label='insects', eval=FALSE}
+```
+
+</details>
+
+## Reuse a palette
+
+Choose a title or ID in the [album gallery](albums.html). Keep the full set
+of category names in `limits` when plotting a subset. Otherwise the number
+of groups can change which colors the scale selects. Before sharing a
+figure, [check the palette](access.html) and inspect the symbols and labels
+at the intended print size.

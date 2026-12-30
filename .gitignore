@@ -18,6 +18,7 @@
 /data-raw/experiments/**/*.rds
 
 /methodology/logs/
+/docs/
 
 # Private manuscript materials
 /methodology/protocols/manuscrito.md
