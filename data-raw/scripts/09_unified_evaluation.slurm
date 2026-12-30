@@ -14,6 +14,8 @@ set -euo pipefail
 
 cd "$SLURM_SUBMIT_DIR"
 
+export CHROMESTHESIA_MAX_METHOD="M03"
+export CHROMESTHESIA_EVAL_DIR="data-raw/experiments/unified_evaluation"
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export MKL_NUM_THREADS=1

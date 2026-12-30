@@ -1,0 +1,122 @@
+---
+title: "From a cover to a categorical plot"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{From a cover to a categorical plot}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(fig.width=6.5, fig.height=3.3, fig.align="center", dpi=105)
+library(chromesthesia)
+```
+
+## Choose a visual source
+
+The pilot covers nine albums. Each album has three independently extracted
+sizes for each of five methods. Artist names are for attribution and lookup.
+Palettes refer to a specific edition. No cover art is required to run this
+example.
+
+```{r albums}
+library(chromesthesia)
+knitr::kable(chroma_albums()[c("album_id", "artist", "album", "year")])
+```
+
+The hybrid method (M05) balances pixel frequency, chromatic groups,
+low-frequency groups, local contrast and saliency, with a penalty for
+similar colors. M02 is a useful CIELAB k-means baseline if global
+reconstruction is the priority. M01 uses RGB k-means, M03 spatial
+candidates and M04 saliency weighting. These are pilot results.
+
+```{r comparison, fig.height=2.35, fig.alt="Two five-color palettes derived from the same King Crimson cover."}
+id <- "king_crimson_in_the_court"
+swatches <- rbind(M05 = chroma_palette(id), M02 = chroma_palette(id, method = "M02"))
+par(mar = c(0.6, 3, 0.6, 0.5))
+plot.new()
+plot.window(xlim = c(0, 5), ylim = c(0, 2), xaxs = "i", yaxs = "i")
+for (j in 1:2) {
+  rect(0:4, j - 1, 1:5, j, col = swatches[j, ], border = "white")
+}
+axis(2, at = c(0.5, 1.5), labels = rownames(swatches), las = 1, tick = FALSE)
+```
+
+## Check a palette before using it
+
+Each row identifies the pair most likely to merit a closer look under
+that condition. A small or a large CIEDE2000 difference does not
+establish how readers will perform. Inspect the actual marks and background.
+
+```{r inspection}
+p <- chroma_palette(id, n = 5)
+chroma_check(p, simulate = requireNamespace("colorspace", quietly = TRUE))
+```
+
+## Represent three species
+
+For three categories the package selects the most separated triple from
+the five-color palette. It uses the minimum of the three pairwise
+differences. For one category the most abundant color is used. Native
+sizes 5, 8 and 12 are returned in original position order, with no
+optimization at lookup. Colors may therefore change with the number
+of categories. Keep the same limits across plots or assign a named
+vector explicitly.
+
+```{r species, fig.alt="Sepal width against length, with three iris species distinguished by color and symbol."}
+lev <- levels(iris$Species)
+cols <- setNames(chroma_palette(id, length(lev)), lev)
+shape <- c(16, 17, 15)
+i <- as.integer(iris$Species)
+par(mar = c(4, 4, 1, 1))
+plot(iris$Sepal.Length, iris$Sepal.Width, col = cols[i], pch = shape[i],
+     xlab = "Sepal length (cm)", ylab = "Sepal width (cm)")
+legend("topright", legend = lev, col = cols, pch = shape, bty = "n")
+```
+
+```{r ggplot, fig.alt="Iris petal length and width using a fixed set of three colors and shapes."}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  library(ggplot2)
+  ggplot(iris, aes(Petal.Length, Petal.Width, colour = Species, shape = Species)) +
+    geom_point(size = 2.2) +
+    scale_colour_chroma(id, limits = lev) +
+    labs(x = "Petal length (cm)", y = "Petal width (cm)") +
+    theme_minimal()
+}
+```
+
+Use `scale_fill_chroma()` for discrete fills. A sequence ordered by
+abundance has no natural interpretation as a continuous measurement.
+
+## Extract colors from an image you own
+
+This synthetic image avoids file I/O. The small orange patch is assigned
+few pixels. Compare the two fits and their closest pairs. Identical results
+are possible when the redundancy penalty does not alter selection.
+
+```{r synthetic}
+tile <- matrix(rep(c("#202833", "#566D83", "#5D7083", "#A3C1C2",
+                     "#EDF0E1", "#66516B"), each = 96), 24, 24)
+tile[10:11, 9:10] <- "#E76332"
+fit <- chroma_extract(tile, n = 5)
+fit
+unpenalized <- chroma_extract(tile, n = 5, lambda = 0)
+rbind(penalized = chroma_check(fit$hex), unpenalized = chroma_check(unpenalized$hex))
+```
+
+With **magick** installed, `chroma_extract("cover.png", n = 5)` reads a
+local image. File input is resampled. For exact comparisons, retain the
+working matrix, the software versions, the seed and the parameter values.
+A fixed seed cannot undo differences in image decoding. Matrix input skips
+resizing and accepts opaque hexadecimal colors up to 512 pixels per side.
+
+## Interpretation
+
+Default weights are 35%, 20%, 15%, 10% and 20%, respectively. Equal
+weight is assigned to each eligible Lab bin for the balanced component.
+The minority component considers bins occupying 0.01% to 1% of the working
+image. A rare bin can be an artifact. Saliency here is a color-based
+approximation and has not been calibrated against eye tracking. This
+release provides no universal accessibility or artistic-fidelity guarantee.

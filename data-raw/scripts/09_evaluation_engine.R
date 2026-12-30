@@ -30,22 +30,26 @@ read_evaluation_config <- function(path) {
 }
 
 
-load_registered_palettes <- function(
-    registry_path =
-      "methodology/config/extraction_registry.csv"
+read_extraction_registry <- function(
+    registry_path = "methodology/config/extraction_registry.csv",
+    last = Sys.getenv("CHROMESTHESIA_MAX_METHOD", "M05")
 ) {
+  if (!last %in% c("M03", "M04", "M05")) {
+    stop("CHROMESTHESIA_MAX_METHOD must be M03, M04 or M05.")
+  }
+  methods <- sprintf("M%02d", seq_len(as.integer(sub("^M", "", last))))
+  registry <- readr::read_csv(registry_path, show_col_types = FALSE)
+  registry <- registry[registry$enabled & registry$method %in% methods, ]
+  stopifnot(!anyDuplicated(registry$method),
+            setequal(registry$method, methods),
+            all(file.exists(registry$file_path)))
+  registry
+}
 
-  registry <- readr::read_csv(
-    registry_path,
-    show_col_types = FALSE
-  ) |>
-    dplyr::filter(enabled)
-
-  stopifnot(
-    nrow(registry) > 0,
-    !anyDuplicated(registry$method),
-    all(file.exists(registry$file_path))
-  )
+load_registered_palettes <- function(
+    registry_path = "methodology/config/extraction_registry.csv"
+) {
+  registry <- read_extraction_registry(registry_path)
 
   required <- c(
     "experiment_id",

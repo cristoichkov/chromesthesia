@@ -26,11 +26,7 @@ design <- colors |>
     k
   )
 
-registry <- readr::read_csv(
-  "methodology/config/extraction_registry.csv",
-  show_col_types = FALSE
-) |>
-  dplyr::filter(enabled)
+registry <- read_extraction_registry()
 
 artwork <- readr::read_csv(
   "data-raw/metadata/artwork.csv",

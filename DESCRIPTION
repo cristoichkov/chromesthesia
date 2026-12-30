@@ -1,19 +1,26 @@
 Package: chromesthesia
-Title: Color Palettes from Album Art
-Version: 0.0.0.9000
+Title: Extract and Compare Discrete Color Palettes from Album Art
+Version: 0.1.0
 Authors@R:
     person("Cristian", "Cervantes",
            email = "cristian.cervantes@ib.unam.mx",
            role = c("aut", "cre"))
-Description: A collection of color palettes inspired by music album
-    artwork, designed for data visualization in R, with support
-    for base R graphics and ggplot2.
+Description: Extract representative colors from local images by combining
+    spatial sampling, chromatic saliency and a penalty for redundant colors.
+    Compare five methods on a pilot collection of album palettes, measure
+    pairwise color differences and use discrete scales in 'ggplot2'.
 License: MIT + file LICENSE
 Encoding: UTF-8
-Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.1.2
-Imports: 
-    ggplot2
-Suggests: 
+Depends: R (>= 4.1.0)
+Imports: farver (>= 2.1.0), withr (>= 3.0.0)
+Suggests:
+    colorspace (>= 2.0-0),
+    ggplot2 (>= 3.5.0),
+    knitr,
+    magick,
+    rmarkdown,
     testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
+RoxygenNote: 7.3.2

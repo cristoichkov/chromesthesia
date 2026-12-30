@@ -1,0 +1,94 @@
+$version
+[1] ‘7.1.1.39’
+
+$modules
+[1] TRUE
+
+$cairo
+[1] FALSE
+
+$fontconfig
+[1] TRUE
+
+$freetype
+[1] TRUE
+
+$fftw
+[1] TRUE
+
+$ghostscript
+[1] FALSE
+
+$heic
+[1] TRUE
+
+$jpeg
+[1] TRUE
+
+$lcms
+[1] TRUE
+
+$libopenjp2
+[1] TRUE
+
+$lzma
+[1] TRUE
+
+$pangocairo
+[1] TRUE
+
+$pango
+[1] FALSE
+
+$png
+[1] TRUE
+
+$raw
+[1] TRUE
+
+$rsvg
+[1] FALSE
+
+$tiff
+[1] TRUE
+
+$webp
+[1] TRUE
+
+$wmf
+[1] TRUE
+
+$x11
+[1] TRUE
+
+$xml
+[1] TRUE
+
+$`zero-configuration`
+[1] FALSE
+
+$threads
+[1] 8
+
+R version 4.5.0 (2025-04-11)
+Platform: x86_64-pc-linux-gnu
+Running under: Debian GNU/Linux 13 (trixie)
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.1 
+LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.1;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
+ [4] LC_COLLATE=C.UTF-8     LC_MONETARY=C.UTF-8    LC_MESSAGES=C.UTF-8   
+ [7] LC_PAPER=C.UTF-8       LC_NAME=C              LC_ADDRESS=C          
+[10] LC_TELEPHONE=C         LC_MEASUREMENT=C.UTF-8 LC_IDENTIFICATION=C   
+
+time zone: America/Mexico_City
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.5.0 magrittr_2.0.3 magick_2.8.5   parallel_4.5.0 Rcpp_1.0.14   
