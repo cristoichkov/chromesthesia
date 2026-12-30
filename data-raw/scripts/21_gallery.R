@@ -19,5 +19,9 @@ entries <- lapply(seq_len(nrow(m)), function(i) {
 data <- jsonlite::toJSON(list(albums = a[1:4], palettes = entries),
                          auto_unbox = TRUE, digits = 5)
 template <- readLines("methodology/gallery.html.in", encoding = "UTF-8")
+logo_path <- "man/figures/logo.png"
+logo <- readBin(logo_path, "raw", n = file.size(logo_path))
+encoded <- gsub("[[:space:]]", "", jsonlite::base64_enc(logo))
+template <- sub("LOGO_PNG", encoded, template, fixed = TRUE)
 template[template == "/* DATA */"] <- paste0("const data = ", data, ";")
 writeLines(template, "methodology/results/galeria.html", useBytes = TRUE)

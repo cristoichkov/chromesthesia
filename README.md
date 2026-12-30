@@ -1,4 +1,4 @@
-# Chromesthesia
+# Chromesthesia <img src="man/figures/logo.png" align="right" width="164" alt="Chromesthesia" />
 
 **Color palettes from album art.**
 
