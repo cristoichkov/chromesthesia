@@ -42,7 +42,7 @@ evaluate_image <- function(i) {
   hex <- as.vector(t(img))
   n_unique <- length(unique(hex))
   rgb <- farver::decode_colour(hex)
-  lab <- farver::decode_colour(hex, to = "lab")
+  lab <- pilot_lab(rgb)
   px <- data.frame(hex, R = rgb[, 1], G = rgb[, 2], B = rgb[, 3],
                    L = lab[, 1], a = lab[, 2], b = lab[, 3],
                    chroma = sqrt(lab[, 2]^2 + lab[, 3]^2),

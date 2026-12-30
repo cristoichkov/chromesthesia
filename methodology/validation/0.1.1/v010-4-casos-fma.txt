@@ -1,0 +1,34 @@
+[1] "./diagn_entorno/fma/farver"
+                 l a b
+[1,] -2.220446e-16 0 0
+R version 4.5.3 (2026-03-11)
+Platform: x86_64-pc-linux-gnu
+Running under: Debian GNU/Linux 13 (trixie)
+
+Matrix products: default
+BLAS/LAPACK: ./diagn_entorno/usr/lib/x86_64-linux-gnu/openblas-openmp/libopenblasp-r0.3.29.so;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              
+ [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    
+ [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   
+ [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 
+ [9] LC_ADDRESS=C               LC_TELEPHONE=C            
+[11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       
+
+time zone: America/Mexico_City
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.5.3 farver_2.1.2  
+nirvana_nevermind_01 12 drift 2.771117e-13 237558 
+bjork_volta_01 8 drift 3.866667e-06 75755 
+bjork_volta_01 12 drift 3.866667e-06 75755 
+mastodon_crack_the_skye_01 12 drift 3.866667e-06 193595 
+bjork_volta_01 8 matches 5 shared 7 order FALSE abs 0.004493713 haus 11.54859 
+bjork_volta_01 12 matches 8 shared 11 order FALSE abs 0.001552582 haus 11.064 
+mastodon_crack_the_skye_01 12 matches 12 shared 12 order FALSE abs 1.387779e-17 haus 0 
+nirvana_nevermind_01 12 matches 11 shared 11 order TRUE abs 0.0004692078 haus 1.405051 

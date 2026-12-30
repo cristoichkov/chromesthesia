@@ -1,18 +1,31 @@
-# Chromesthesia · Revisión del piloto 0.1.0
+# Chromesthesia · Revisión del piloto 0.1.1
 
 Este árbol es una copia de trabajo para evaluar la biblioteca de R y continuar el estudio. Los 135 resultados proceden de la evaluación unificada original. Los archivos de investigación se conservan fuera de la distribución instalable. El ZIP omite el historial Git, las portadas, los píxeles, los mapas de saliencia, las cachés de Quarto, el HTML anterior que contiene imágenes y los registros de ejecución del servidor.
 
 **Para explorar sin R**, abre [la galería local](methodology/results/galeria.html) en tu navegador. Compara M02 frente a M05 para *The Dark Side of the Moon* con 12 colores. Después prueba *Crack the Skye* con 5, primero en la vista original y luego con protanopía simulada. Cada fila muestra la llamada de R que recupera los colores originales.
 
+## Primero, verifica el piloto corregido
+
+Esta versión corrige el cálculo de CIELAB para negro puro. El catálogo, los parámetros y los criterios de coincidencia se mantienen. Consulta el [diagnóstico de 0.1.1](methodology/validation/0.1.1/DIAGNOSTICO.md).
+
+Desde la raíz del proyecto puedes consultar el valor del negro en tu equipo sin necesitar imágenes. El segundo comando usa el ZIP privado del piloto ya descargado junto a la carpeta del proyecto y ejecuta la validación completa en un directorio hermano nuevo. El programa toma los archivos R de la carpeta actual. No necesita instalar el paquete.
+
+```bash
+Rscript methodology/tests/replay_m05.R --negro
+CHROMA_CORES=4 python3 ../chromesthesia-piloto.zip
+```
+
+Si solo vas a repetir el experimento con el ZIP privado, basta el segundo comando. Busca en la salida la línea que comienza por «Negro #000000» y el resumen final. Espera 27/27 en matrices originales. El resultado desde imágenes también depende de que los píxeles coincidan.
+
 ## Instalación
 
-El archivo distribuido por separado `chromesthesia_0.1.0.tar.gz` ya incluye la viñeta y las ayudas. Si decides reconstruirlo desde este proyecto, ejecuta desde la carpeta que contiene el directorio `chromesthesia/`.
+El archivo distribuido por separado `chromesthesia_0.1.1.tar.gz` ya incluye la viñeta y las ayudas. Si decides reconstruirlo desde este proyecto, ejecuta desde la carpeta que contiene el directorio `chromesthesia-0.1.1/`.
 
 ```bash
 Rscript -e 'install.packages(c("farver","withr","colorspace","ggplot2","magick","knitr","rmarkdown","testthat"), repos = "https://cloud.r-project.org")'
-R CMD build chromesthesia
-R CMD check --as-cran chromesthesia_0.1.0.tar.gz
-R CMD INSTALL chromesthesia_0.1.0.tar.gz
+R CMD build chromesthesia-0.1.1
+R CMD check --as-cran chromesthesia_0.1.1.tar.gz
+R CMD INSTALL chromesthesia_0.1.1.tar.gz
 ```
 
 La compilación de la viñeta necesita Pandoc y la comprobación del manual PDF requiere LaTeX. Para instalar el archivo ya construido puedes usar solo `farver` y `withr` como dependencias obligatorias. Las funciones para ggplot2, simulación y archivos de imagen comprueban sus dependencias opcionales. En Linux, compilar `magick` desde fuentes puede requerir las bibliotecas de desarrollo de ImageMagick.
@@ -55,9 +68,11 @@ Los CSV clave son `overall.csv`, `by_artwork.csv`, `largest_relative_change.csv`
 Consulta [REPRODUCIR.md](methodology/REPRODUCIR.md) para las etapas 00–16. Puedes comparar el nuevo extractor con los archivos de tu proyecto original sin copiarlos a este árbol. Desde la raíz de la copia revisada, proporciona la ruta al proyecto que contiene los RDS y las imágenes locales. Los tres scripts escriben resultados en la copia revisada. El primero requiere `farver` y `withr`. Los otros dos requieren además `digest`, `tibble` y `magick`.
 
 ```bash
-Rscript methodology/tests/replay_m05.R "$HOME/Documents/chromesthesia"
-Rscript methodology/tests/source_sensitivity.R "$HOME/Documents/chromesthesia"
-Rscript methodology/tests/check_rgb_drift.R "$HOME/Documents/chromesthesia"
+# Ajusta esta variable a la carpeta privada real, con las portadas y los RDS.
+datos="$HOME/Documents/chromesthesia-validacion-XXXXXXXX"
+Rscript methodology/tests/replay_m05.R "$datos"
+Rscript methodology/tests/source_sensitivity.R "$datos"
+Rscript methodology/tests/check_rgb_drift.R "$datos"
 ```
 
 El primero compara HEX, orden de selección y abundancia con el piloto. El segundo compara conjuntos de colores tras redimensionar otra vez. El tercero registra los cambios de píxel por imagen en `methodology/results/rgb_drift.csv`. La columna `hausdorff_de00` del segundo análisis toma, en ambas direcciones, la mayor distancia de un color a su vecino más próximo en la otra paleta. La comparación ignora el orden y no fuerza una correspondencia uno a uno. La sesión de preprocesamiento está en `methodology/results/reprocessed_environment.txt`. La semilla por sí sola no fija la decodificación de imagen.

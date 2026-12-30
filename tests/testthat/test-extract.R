@@ -42,3 +42,19 @@ test_that("the file reader handles opaque local pixels", {
   expect_equal(dim(m), c(256L, 512L))
   expect_equal(unique(as.vector(m)), "#291945")
 })
+
+test_that("black stays in the pilot bin without flattening near-black colors", {
+  rgb <- farver::decode_colour(c("#000000", "#010101", "#020106", "#FFFFFF",
+                                 "#000000", "#FF0000"), to = "rgb")
+  lab <- pilot_lab(rgb)
+  expect_equal(unname(lab[c(1L, 5L), ]), matrix(0, 2, 3), tolerance = 0)
+  expect_equal(unname(floor(lab[1L, ] / 10)), c(0, 0, 0))
+  expect_equal(unname(floor(lab[2L, ] / 10)), c(0, 0, 0))
+  expect_true(lab[2L, 1L] > 0 && lab[3L, 1L] > 0)
+  expect_true(lab[3L, 3L] < 0)
+  expect_true(all(lab[, 1L] >= 0 & lab[, 1L] <= 100))
+  expect_equal(lab[-c(1L, 5L), ], farver::convert_colour(
+    rgb[-c(1L, 5L), ], from = "rgb", to = "lab"), tolerance = 1e-12)
+  expect_equal(unname(pilot_lab(matrix(0, nrow = 1, ncol = 3))),
+               matrix(0, 1, 3), tolerance = 0)
+})

@@ -1,3 +1,7 @@
+# Actualización 0.1.1
+
+La versión corregida y su protocolo de comprobación se describen en [Diagnóstico de reproducibilidad](methodology/validation/0.1.1/DIAGNOSTICO.md). Las cifras de 0.1.0 que siguen documentan la revisión inicial en Debian. Se conservan como referencia histórica. La ejecución en MAGINOT se recoge por separado.
+
 # Cambios y alcance del dictamen
 
 Revisión del 30 de diciembre de 2026. La copia de desarrollo 0.0.0.9000 se convirtió en una versión piloto instalable 0.1.0. Se conservaron los datos derivados de los experimentos, el nombre del autor, el correo de mantenimiento y la licencia MIT del software. Verifica estos datos antes de distribuir el paquete. Descomprime la copia en una carpeta distinta a tu repositorio de trabajo.

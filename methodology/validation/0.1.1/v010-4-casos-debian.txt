@@ -1,0 +1,31 @@
+R version 4.5.3 (2026-03-11)
+Platform: x86_64-pc-linux-gnu
+Running under: Debian GNU/Linux 13 (trixie)
+
+Matrix products: default
+BLAS/LAPACK: ./diagn_entorno/usr/lib/x86_64-linux-gnu/openblas-openmp/libopenblasp-r0.3.29.so;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              
+ [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    
+ [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   
+ [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 
+ [9] LC_ADDRESS=C               LC_TELEPHONE=C            
+[11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       
+
+time zone: America/Mexico_City
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.5.3
+bjork_volta_01 12 drift 3.866667e-06 108962 
+nirvana_nevermind_01 12 drift 2.779998e-13 312546 
+bjork_volta_01 8 drift 3.866667e-06 108962 
+mastodon_crack_the_skye_01 12 drift 3.866667e-06 347450 
+bjork_volta_01 8 matches 8 shared 8 order TRUE abs 6.938894e-18 haus 0 
+bjork_volta_01 12 matches 12 shared 12 order TRUE abs 6.938894e-18 haus 0 
+nirvana_nevermind_01 12 matches 12 shared 12 order TRUE abs 6.938894e-18 haus 0 
+mastodon_crack_the_skye_01 12 matches 12 shared 12 order TRUE abs 1.387779e-17 haus 0 

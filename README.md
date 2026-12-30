@@ -4,7 +4,7 @@
 
 Extract a discrete palette from your own image, compare five extraction
 methods on nine albums, and check the closest pair of colors before
-making a plot. Pilot release 0.1.0. The catalog works offline.
+making a plot. Pilot release 0.1.1. The catalog works offline.
 
 ## Install from a source archive
 
@@ -12,7 +12,7 @@ From the directory containing the archive, run the following in R.
 
 ```r
 install.packages(c("farver", "withr", "ggplot2", "colorspace", "magick"))
-install.packages("chromesthesia_0.1.0.tar.gz", repos = NULL, type = "source")
+install.packages("chromesthesia_0.1.1.tar.gz", repos = NULL, type = "source")
 library(chromesthesia)
 ```
 

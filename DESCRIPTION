@@ -1,6 +1,6 @@
 Package: chromesthesia
 Title: Extract and Compare Discrete Color Palettes from Album Art
-Version: 0.1.0
+Version: 0.1.1
 Authors@R:
     person("Cristian", "Cervantes",
            email = "cristian.cervantes@ib.unam.mx",

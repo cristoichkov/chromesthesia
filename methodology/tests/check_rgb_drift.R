@@ -3,11 +3,17 @@ source("data-raw/scripts/01_preprocess.R")
 args <- commandArgs(trailingOnly = TRUE)
 root <- if (length(args)) args[1] else "."
 art <- read.csv("data-raw/metadata/artwork.csv", colClasses = "character")
+sources <- file.path(root, art$file_path)
+if (any(!file.exists(sources))) {
+  stop("Falta la portada ", sources[which(!file.exists(sources))[1L]],
+       ". Usa la carpeta privada de validación o ejecuta python3 ../chromesthesia-piloto.zip.",
+       call. = FALSE)
+}
 rgb <- c("R", "G", "B")
 compare_rgb <- function(i) {
   id <- art$artwork_id[i]
   path <- file.path(root, art$file_path[i])
-  stopifnot(file.exists(path), digest::digest(file = path, algo = "sha256") == art$sha256[i])
+  stopifnot(digest::digest(file = path, algo = "sha256") == art$sha256[i])
   before <- readRDS(file.path(root, "data-raw/experiments/preprocessed", paste0(id, ".rds")))
   after <- preprocess_artwork(path)
   stopifnot(identical(before$x, after$x), identical(before$y, after$y))

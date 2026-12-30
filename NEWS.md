@@ -1,3 +1,12 @@
+# chromesthesia 0.1.1
+
+* Use the pilot RGB-to-CIELAB conversion in M05 and the external benchmark.
+  Force exact black to (0, 0, 0) and bound lightness for sRGB inputs before
+  assigning color groups. This prevents numerical noise around zero from
+  giving black a separate group on some builds.
+* Keep pilot parameters, reference palettes, and strict replay checks intact.
+  Add tests for black, near-black, and white.
+
 # chromesthesia 0.1.0
 
 * First local pilot build. Includes 135 original palettes and their provenance.

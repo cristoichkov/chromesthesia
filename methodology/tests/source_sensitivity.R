@@ -5,11 +5,17 @@ source("R/extract.R")
 args <- commandArgs(trailingOnly = TRUE)
 root <- if (length(args)) args[1] else "."
 art <- read.csv("data-raw/metadata/artwork.csv", colClasses = "character")
+sources <- file.path(root, art$file_path)
+if (any(!file.exists(sources))) {
+  stop("Falta la portada ", sources[which(!file.exists(sources))[1L]],
+       ". Usa la carpeta privada de validación o ejecuta python3 ../chromesthesia-piloto.zip.",
+       call. = FALSE)
+}
 ref <- read.csv("data-raw/experiments/hybrid_selected/hybrid_colors.csv")
 test_source <- function(index) {
   id <- art$artwork_id[index]
   path <- file.path(root, art$file_path[index])
-  stopifnot(file.exists(path), digest::digest(file = path, algo = "sha256") == art$sha256[index])
+  stopifnot(digest::digest(file = path, algo = "sha256") == art$sha256[index])
   img <- working_image(path)
   # Cross-check the file loader against the original preprocessing script.
   px <- preprocess_artwork(path)

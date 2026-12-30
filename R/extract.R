@@ -47,7 +47,7 @@ chroma_extract <- function(image, n = 5L, seed = 42L, lambda = 10, tau = 5,
   hex <- as.vector(t(img))
   if (length(unique(hex)) < n)
     stop("The working image has fewer than n distinct colors.", call. = FALSE)
-  lab <- farver::decode_colour(hex, to = "lab")
+  lab <- pilot_lab(farver::decode_colour(hex, to = "rgb"))
   w <- ncol(img)
   h <- nrow(img)
   grid <- min(w, h, 4L)
@@ -85,6 +85,17 @@ chroma_extract <- function(image, n = 5L, seed = 42L, lambda = 10, tau = 5,
   freq <- tabulate(group, nbins = n) / length(hex)
   pos <- order(-freq, seq_len(n))
   data.frame(hex = hex[picked[pos]], abundance_de00 = freq[pos], selection_order = pos)
+}
+
+# Use the same RGB -> Lab path as the reference preprocessing. Some builds
+# return a tiny negative L* for black via direct HEX -> Lab decoding. With
+# floor(L*/10), even one negative ulp creates a spurious rare-color group.
+pilot_lab <- function(rgb) {
+  lab <- farver::convert_colour(rgb, from = "rgb", to = "lab")
+  black <- rgb[, 1L] == 0 & rgb[, 2L] == 0 & rgb[, 3L] == 0
+  lab[black, ] <- 0
+  lab[, 1L] <- pmax(0, pmin(100, lab[, 1L]))
+  lab
 }
 
 working_image <- function(image) {

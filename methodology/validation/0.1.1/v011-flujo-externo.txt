@@ -1,0 +1,3 @@
+External artwork 1/1   synthetic_01
+Completed. NA minority errors indicate no qualifying group or an incomplete fit.
+Synthetic external workflow: PASS
